@@ -85,7 +85,7 @@ def guard():
 
 @app.after_request
 def protect(r):
-    r.headers.update({"X-Frame-Options":"DENY","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'"})
+    r.headers.update({"X-Frame-Options":"DENY","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"})
     return r
 
 @app.errorhandler(Exception)
@@ -127,7 +127,16 @@ def dashboard():
     return jsonify(data)
 
 @app.get("/favicon.ico")
-def icon():return "",204
+def icon():return send_from_directory(app.static_folder,"icon.svg",mimetype="image/svg+xml")
+
+@app.get("/manifest.webmanifest")
+def pwa_manifest():return send_from_directory(app.static_folder,"manifest.webmanifest",mimetype="application/manifest+json")
+
+@app.get("/sw.js")
+def pwa_sw():
+    resp=send_from_directory(app.static_folder,"sw.js",mimetype="application/javascript")
+    resp.headers["Service-Worker-Allowed"]="/"
+    return resp
 
 @app.route("/api/config",methods=["GET","POST"])
 def settings():

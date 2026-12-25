@@ -2,29 +2,47 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>赛前研究 · Sporttery Quant Pro 2.1</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d28" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="绿茵智策" />
+  <title>绿茵智策 · 竞足猜选器 World Cup Edition</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
+  <link rel="apple-touch-icon" href="/static/icon-192.png" />
   <link rel="stylesheet" href="/static/styles.css">
 </head><body>
 <header class="topbar">
-  <div class="brand"><div class="brand-logo" aria-hidden="true">SQ</div><div><div class="brand-title">竞足研究台</div><div class="brand-sub">SPORTTERY QUANT PRO</div></div></div>
+  <div class="brand">
+    <div class="brand-logo" aria-hidden="true">⚽</div>
+    <div>
+      <div class="brand-title">绿茵智策 <span class="badge-pro">WORLD CUP UI</span></div>
+      <div class="brand-sub">体彩五年 20,515 场大数据 · 赛前融合</div>
+    </div>
+  </div>
   <nav class="nav-tabs" id="mainNav" aria-label="主菜单">
-    <button class="nav-btn active" data-tab="plans">每日判断</button>
-    <button class="nav-btn" data-tab="backtest">回放与验证</button>
-    <button class="nav-btn" data-tab="calculator">五玩法模拟</button>
-    <button class="nav-btn" data-tab="ledger">模拟账本</button>
-    <button class="nav-btn" data-tab="settings">模型参数</button>
-    <button class="nav-btn private" data-tab="personal">个人实账</button>
+    <button class="nav-btn nav-main active" data-tab="plans">⚽ 今日精选</button>
+    <button class="nav-btn nav-main" data-tab="calculator">🎯 模拟选单</button>
+    <button class="nav-btn nav-main" data-tab="backtest">📊 五年实力</button>
+    <span class="nav-sep" aria-hidden="true"></span>
+    <button class="nav-btn nav-sub" data-tab="ledger">模拟单</button>
+    <button class="nav-btn nav-sub" data-tab="settings">调参</button>
+    <button class="nav-btn nav-sub private" data-tab="personal">记账</button>
   </nav>
-  <button id="btnRefresh" class="btn btn-primary">刷新赛程</button>
+  <div class="topbar-actions">
+    <button id="btnInstallApp" class="btn btn-gold btn-sm" type="button">📲 手机App</button>
+    <button id="btnRefresh" class="btn btn-primary btn-sm" type="button">刷新赛程</button>
+  </div>
 </header>
 <main class="container">
 <div id="syncNotice" role="status" hidden></div>
 <section id="tab-plans" class="tab-panel active">
-<div class="section-header"><div><h1>每日判断</h1><p class="muted">北京时间 · 胜平负研究与模拟</p></div>
-<div class="day-select"><label for="day">销售日</label><select class="select" id="day" aria-label="销售日"></select></div><div id="lastUpdateText" role="status">正在读取官方赛程…</div></div>
-<section id="daily" aria-label="当日主判断" aria-live="polite" class="card">正在比较赛前数据…</section>
-<details class="all-kpis"><summary>查看全部销售日统计</summary><div id="summary" class="kpi-strip"></div></details>
+<div class="section-header"><div><h1>今日绿茵赛前精选</h1><p class="muted">北京时间 · 五维官方数据 × 五年体彩同赔融合</p></div>
+<div class="day-select"><label for="day">比赛销售日</label><select class="select" id="day" aria-label="销售日"></select></div><div id="lastUpdateText" role="status">正在读取官方赛程…</div></div>
+<section id="daily" aria-label="当日主判断" aria-live="polite" class="card pitch-hero">正在比较赛前数据…</section>
+<section id="weekendCombos" aria-label="本周模拟组合参考" class="weekend-section" hidden></section>
+<details class="all-kpis"><summary>🏟️ 展开全盘五维数据概览（在售场次 · 五年历史库 · 官方伤停统计）</summary><div id="summary" class="kpi-strip"></div></details>
 <div class="workspace">
 <aside class="card"><div class="filters"><input class="input" aria-label="搜索比赛" placeholder="搜索球队、联赛或编号" id="find"></div>
 <div id="fixtures"></div><div id="excluded"></div></aside>

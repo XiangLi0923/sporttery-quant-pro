@@ -370,7 +370,11 @@ class Workspace(unittest.TestCase):
             self.assertAlmostEqual(sum(f0['weights_effective'].values()),1.0,places=3)
             self.assertGreater(dash['meta']['archive_5y']['completed_with_had'],15000)
     def test_render_auth_and_healthz(self):
-        # 1. Health check is always 200 even on Render with APP_PASSWORD set
+        # 1. Health check and PWA manifest/sw are valid
+        with self.c.get('/manifest.webmanifest',headers={'Host':'localhost'}) as r_mf:
+            self.assertEqual(r_mf.status_code,200)
+        with self.c.get('/sw.js',headers={'Host':'localhost'}) as r_sw:
+            self.assertEqual(r_sw.status_code,200)
         with patch.dict(os.environ,{'RENDER':'true','APP_PASSWORD':'my-render-secret'}):
             r_health=self.c.get('/healthz',headers={'Host':'sporttery-quant-pro.onrender.com'})
             self.assertEqual(r_health.status_code,200)

@@ -59,11 +59,22 @@ function evBadgeHtml(ev) {
 }
 
 // ============================================================
-// INIT & NAVIGATION
+// INIT & NAVIGATION + PWA MOBILE APP INSTALL
 // ============================================================
+let deferredPwaPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  const btn = document.getElementById("btnInstallApp");
+  if (btn) btn.classList.add("pwa-ready");
+});
+
 document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   loadDashboard(false);
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.port === "5058")) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
   setInterval(() => {
     const m=state.dashboard?.meta;
     if(!m?.relay || document.hidden || !$("tab-plans").classList.contains("active") ||
@@ -87,6 +98,21 @@ function bindEvents() {
   });
 
   document.getElementById("btnRefresh").addEventListener("click", () => loadDashboard(true));
+  const installBtn = document.getElementById("btnInstallApp");
+  if (installBtn) {
+    installBtn.addEventListener("click", async () => {
+      if (deferredPwaPrompt) {
+        deferredPwaPrompt.prompt();
+        const choice = await deferredPwaPrompt.userChoice.catch(() => null);
+        if (choice?.outcome === "accepted") toast("⚽ 已开始安装绿茵智策到主屏幕！");
+        deferredPwaPrompt = null;
+      } else if (window.matchMedia("(display-mode: standalone)").matches) {
+        toast("⚽ 当前已在独立 App 模式运行！");
+      } else {
+        toast("📲 手机端请点浏览器「分享 / ⋮菜单」→「添加到主屏幕」，即可生成绿茵App图标全屏运行！");
+      }
+    });
+  }
 
   ["matchSearch", "leagueFilter", "dateFilter", "onlyPositiveEv"].forEach((id) => {
     document.getElementById(id).addEventListener("input", renderCalculatorMatches);

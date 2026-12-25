@@ -24,6 +24,24 @@ const path=require('node:path');
   assert.doesNotMatch(await p.innerText('body'),/undefined|NaN/);
   assert.doesNotMatch(dailyText,/undefined|NaN/);
   assert.match(dailyText,/五年库|五年同赔/);
+  // Verify PWA manifest & service worker & weekend combos
+  const mf=await p.request.get('http://127.0.0.1:5058/manifest.webmanifest');
+  assert.equal(mf.status(),200);
+  const sw=await p.request.get('http://127.0.0.1:5058/sw.js');
+  assert.equal(sw.status(),200);
+  const ic=await p.request.get('http://127.0.0.1:5058/static/icon-192.png');
+  assert.equal(ic.status(),200);
+  if(await p.locator('#weekendCombos .combo-card').count()>=1){
+   const comboTxt=await p.innerText('#weekendCombos');
+   assert.match(comboTxt,/全中概率/);
+   assert.match(comboTxt,/未中风险/);
+   assert.match(comboTxt,/不存在100%稳赚/);
+   await p.click('[data-load-combo="0"]');
+   await p.waitForSelector('#tab-calculator.active');
+   await p.waitForFunction(()=>document.querySelectorAll('#slipLegs .slip-leg').length===2 && document.querySelector('#slipMetrics').innerText.includes('期望回报'));
+   await p.click('#btnClearSlip');
+   await tab('plans');
+  }
   if(dayOpts.length>=2){
    await p.selectOption('#day',dayOpts[1]);
    await p.waitForSelector('#daily .daily-title');

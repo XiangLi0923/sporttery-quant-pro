@@ -113,8 +113,12 @@ function fixtures(){
   ${fRows.length?table(["对比维度",m.home_team+" (主)",m.away_team+" (客)"],fRows):""}
   <div class="inj-grid">${renderInjSide(m.home_team+" 伤停/停赛",inj.home)}${renderInjSide(m.away_team+" 伤停/停赛",inj.away)}</div>`;
  }
- $("detail").innerHTML=`<div class="eyebrow">${esc(m.league)}　/　${esc(m.match_num)}　/　ID ${selected}</div>
- <h2>${esc(m.home_team)}${m.home_rank?`<small class="rk">[${m.home_rank}]</small>`:""} <span class="muted">vs</span> ${esc(m.away_team)}${m.away_rank?`<small class="rk">[${m.away_rank}]</small>`:""}</h2>
+ const primaryEv=r.evidence.filter(e=>e.published||e.origin!=="中国竞彩网");
+ const autoEv=r.evidence.filter(e=>!e.published&&e.origin==="中国竞彩网");
+ const renderEvCard=e=>`<div class="fact"><strong>${esc(e.type)} · ${esc(e.kind)} · ${esc(e.grade)} 级</strong>　<a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.origin)} ↗</a><p>${esc(e.summary)}</p><small>发布 ${esc(e.published||"未知")} · 采集 ${ts(e.observed)} · ${e.usable?"可核对":"仅供参考"}</small></div>`;
+ const evBlock=(primaryEv.length?primaryEv.map(renderEvCard).join(""):'<p class="muted small">暂无俱乐部或媒体独立时间戳通报（官方伤停名单已展示于上方球探面板）。</p>')+(autoEv.length?`<details><summary>查看官方伤停接口原始核对记录（${autoEv.length} 条）</summary>${autoEv.map(renderEvCard).join("")}</details>`:"");
+ $("detail").innerHTML=`<div class="eyebrow">⚽ ${esc(m.league)}　/　${esc(m.match_num)}　/　ID ${selected}</div>
+ <h2>${esc(m.home_team)}${m.home_rank?`<small class="rk">[${m.home_rank}]</small>`:""} <span class="vs-pill">VS</span> ${esc(m.away_team)}${m.away_rank?`<small class="rk">[${m.away_rank}]</small>`:""}</h2>
  <p class="muted">销售日 ${esc(m.business_date)}　排定开赛 ${ts(r.scheduled)}　让球线 ${esc(m.goal_line_str)}　${m.pool_flags.HAD.single?"支持单关":"串关"}</p>
  <p class="warn">${esc(r.verdict)}${t.status==="离线"?" · 只读缓存":""}</p>
  <h3>胜平负概率与多源对照</h3>
@@ -126,11 +130,11 @@ function fixtures(){
  <p class="muted">融合模型首位以外的概率合计 ${pct(r.uncertainty)}。历史同赔与战力仅修正定价系统偏差，不保证单场盈亏。</p>
  ${fusionHtml}
  ${fundHtml}
- <details><summary>净胜球、总进球与三项让球</summary>
+ <details><summary>净胜球、总进球与三项让球概率明细</summary>
  ${more("NET",["≤−3","−2","−1","0","+1","+2","≥+3"])}<small>市场净胜球用比分近似，胜负其他分别归入两端。</small>
  ${original.TTG?more("TTG",["0","1","2","3","4","5","6","7+"]):"总进球缺失"}
  ${original.HHAD?more("HHAD",["让胜 "+esc(m.goal_line_str),"让平","让负"]):"三项让球缺失"}</details>
- <div class="section-header"><h3>赛前证据</h3><button class="btn btn-ghost" id="injuries">核对体彩伤停名单</button></div>${r.evidence.map(e=>`<div class="fact"><strong>${esc(e.type)} · ${esc(e.kind)} · ${esc(e.grade)} 级</strong>　<a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.origin)} ↗</a><p>${esc(e.summary)}</p><small>发布 ${esc(e.published||"未知")} · 采集 ${ts(e.observed)} · ${e.usable?"可核对":"仅供参考"}</small></div>`).join("")||'<p class="muted">暂无赛前来源，阵容与伤停未知。未采用传闻、热度或词频打分。</p>'}
+ <div class="section-header"><h3>赛前情报与来源核验</h3><button class="btn btn-ghost btn-sm" id="injuries">核对体彩伤停名单</button></div>${evBlock}
  ${r.conflicts.length?'<p class="warn">冲突 '+esc(r.conflicts.join("、"))+'</p>':""}
  <details><summary>登记公开证据</summary><form class="formline" id="evidence">
  <label>原始发布者<input name="origin" required></label><label>原文网址<input name="url" type="url" required placeholder="https://"></label>

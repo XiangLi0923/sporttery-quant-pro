@@ -55,10 +55,75 @@ function dailyStats({stats:s,evaluation:e,fusion_spec:fs,archive_5y:ar}){
     <p class="muted">每天最多一场，市场也只取当天可用场次里概率最高的一项。历史战力复核在实时模式优先采用五年因果战力模型同向校验。价格保本线单列，不给仓位建议。</p>`;
 }
 
+const POOL_SHORT = {HAD:"胜平负",HHAD:"让球",TTG:"总进球",HAFU:"半全场",CRS:"比分"};
+function renderWeekendCombos(dash){
+  const box=$("weekendCombos");
+  if(!box)return;
+  const combos=dash?.decision?.weekend_combos||[];
+  if(!combos.length || dash.meta.status==="离线" || dash.meta.reason){
+    box.hidden=true;
+    box.innerHTML="";
+    return;
+  }
+  const icons={anchor_2x1:"🛡️",sameday_2x1:"⚡",value_2x1:"🔥"};
+  box.hidden=false;
+  box.innerHTML=`
+    <div class="combo-head">
+      <div>
+        <h2>🏆 本期竞彩模拟组合参考 <span class="combo-pill">m.sporttery.cn 对标</span></h2>
+        <p class="muted small">基于 20,515 场五年体彩同赔 + 五维官方基本面自动演算。点击可一键载入「模拟选单」自由增减或改串关。</p>
+      </div>
+      <div class="combo-disclaimer">⚠️ 绿茵场常有红牌与绝杀冷门，且串关存在叠加抽水，<strong>不存在100%稳赚或必中方案</strong>，请仅用于模拟竞猜或极小额娱乐。</div>
+    </div>
+    <div class="combo-grid">
+      ${combos.map((c,idx)=>`
+        <article class="combo-card combo-${esc(c.key)}">
+          <div class="combo-top">
+            <span class="combo-tag">${icons[c.key]||"⚽"} ${esc(c.tag)}</span>
+            <span class="combo-odds">2串1 · <strong>${Number(c.combined_odds).toFixed(2)}倍</strong> <small>(2元模拟返 ¥${Number(c.return_2yuan).toFixed(2)})</small></span>
+          </div>
+          <h3>${esc(c.title)}</h3>
+          <p class="muted small">${esc(c.subtitle)}</p>
+          <div class="combo-legs">
+            ${c.leg_summaries.map(lg=>`
+              <div class="combo-leg" data-focus="${lg.match_id}" title="点击查看该场五维球探详情">
+                <div class="combo-leg-team">
+                  <small>${esc(lg.match_num)} · ${esc(lg.league)} · ${esc(lg.kickoff)}</small>
+                  <strong>${esc(lg.home_team)}${lg.home_rank?`<em class="rk">[${lg.home_rank}]</em>`:""} vs ${esc(lg.away_team)}${lg.away_rank?`<em class="rk">[${lg.away_rank}]</em>`:""}</strong>
+                </div>
+                <div class="combo-leg-pick">
+                  <span>${esc(POOL_SHORT[lg.pool]||lg.pool)} · ${esc(lg.label)}</span>
+                  <strong>@${Number(lg.odds).toFixed(2)} <small>(率${pct(lg.prob,0)})</small></strong>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="combo-meter-box">
+            <div class="row-between small">
+              <span class="hit-lbl">全中概率 <strong>${pct(c.hit_prob,1)}</strong></span>
+              <span class="miss-lbl">未中风险 <strong>${pct(c.miss_prob,1)}</strong></span>
+            </div>
+            <div class="combo-meter">
+              <span class="meter-hit" style="width:${(c.hit_prob*100).toFixed(1)}%"></span>
+              <span class="meter-miss" style="width:${(c.miss_prob*100).toFixed(1)}%"></span>
+            </div>
+            <div class="row-between small muted">
+              <span>数学期望 EV: <strong class="${c.expected_ev>=0?"text-green":"text-gold"}">${c.expected_ev>=0?"+":""}${(c.expected_ev*100).toFixed(1)}%</strong></span>
+              <span>点击场次可看基本面</span>
+            </div>
+          </div>
+          <p class="combo-risk">${esc(c.risk_warning)}</p>
+          <button type="button" class="btn btn-pitch btn-sm btn-block" data-load-combo="${idx}">⚽ 一键载入模拟选单 →</button>
+        </article>
+      `).join("")}
+    </div>`;
+}
+
 function renderDaily(focus=false){
   clearTimeout(dailyTimer);
   const dash=state.dashboard;
   if(!dash)return;
+  renderWeekendCombos(dash);
   const day=$("day").value, board=$("daily"), group=dash.decision?.days[day];
   if(focus){
     selected=group?.pick?.id||null;
@@ -136,6 +201,41 @@ $("daily").onclick=e=>{
   $("detail").focus({preventScroll:true});
   $("detail").scrollIntoView();
 };
+if($("weekendCombos")){
+  $("weekendCombos").onclick=e=>{
+    const loadBtn=e.target.closest("[data-load-combo]");
+    if(loadBtn){
+      const idx=Number(loadBtn.dataset.loadCombo);
+      const c=state.dashboard?.decision?.weekend_combos?.[idx];
+      if(!c)return;
+      state.slip=c.legs.map(x=>({...x}));
+      state.passTypes=[...(c.pass_types||["2x1"])];
+      state.multiple=1;
+      const multEl=$("slipMultiple"); if(multEl)multEl.value="1";
+      const titleEl=$("slipTitle"); if(titleEl)titleEl.value=c.title;
+      document.querySelector('[data-tab="calculator"]').click();
+      renderCalculatorMatches();
+      renderSlip();
+      const slipCard=document.querySelector(".slip-card");
+      if(slipCard && innerWidth<1120)slipCard.scrollIntoView({behavior:"smooth"});
+      toast("⚽ 已载入「"+c.title+"」到模拟选单！");
+      return;
+    }
+    const focusEl=e.target.closest("[data-focus]");
+    if(focusEl){
+      const mid=Number(focusEl.dataset.focus);
+      const m=state.matchesMap[mid];
+      if(m && $("day").value && $("day").value!==m.business_date){
+        $("day").value=m.business_date;
+        renderDaily(false);
+      }
+      selected=mid;
+      $("find").value="";
+      fixtures();
+      $("detail").scrollIntoView({behavior:"smooth"});
+    }
+  };
+}
 $("detail").tabIndex=-1;
 new MutationObserver(()=>{
   const notice=$("detail").querySelector(".warn");
