@@ -1,0 +1,42 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.research-env/
+.env
+.env.*
+
+# Local SQLite Databases & Private Ledgers (NEVER commit personal or raw DBs)
+data/*.db
+data/*.db-*
+data/*.sqlite3
+data/*.sqlite3-*
+
+# Local Backups & Legacy Isolated Prototypes
+backups/
+match-replay/
+audit-weekend/
+
+# Raw Third-Party Scraped Payloads & Large Unredistributable Study Inputs
+study-20261225/raw/
+study-20261225/futmetrix/
+study-20261225/licensed/
+study-20261225/*.questions.json
+study-20261225/*.answers.json
+study-20261225/prior.json
+study-20261225/saturday-*.json
+
+# Intermediate Timestamped Screenshots & Temp Files
+reports/desktop-*.png
+reports/mobile-*.png
+reports/*.csv
+research/tmp*/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

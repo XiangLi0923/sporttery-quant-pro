@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>赛前研究 · Sporttery Quant Pro</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head><body>
+<header class="topbar">
+  <div class="brand"><div class="brand-logo" aria-hidden="true">SQ</div><div><div class="brand-title">竞足研究台</div><div class="brand-sub">SPORTTERY QUANT PRO</div></div></div>
+  <nav class="nav-tabs" id="mainNav" aria-label="主菜单">
+    <button class="nav-btn active" data-tab="plans">每日判断</button>
+    <button class="nav-btn" data-tab="backtest">回放与验证</button>
+    <button class="nav-btn" data-tab="calculator">五玩法模拟</button>
+    <button class="nav-btn" data-tab="ledger">模拟账本</button>
+    <button class="nav-btn" data-tab="settings">模型参数</button>
+    <button class="nav-btn private" data-tab="personal">个人实账</button>
+  </nav>
+  <button id="btnRefresh" class="btn btn-primary">刷新赛程</button>
+</header>
+<main class="container">
+<section id="tab-plans" class="tab-panel active">
+<div class="section-header"><div><h1>每日判断</h1><p class="muted">北京时间 · 胜平负研究与模拟</p></div>
+<div class="day-select"><label for="day">销售日</label><select class="select" id="day" aria-label="销售日"></select></div><div id="lastUpdateText" role="status">正在读取官方赛程…</div></div>
+<section id="daily" aria-label="当日主判断" aria-live="polite" class="card">正在比较赛前数据…</section>
+<details class="all-kpis"><summary>查看全部销售日统计</summary><div id="summary" class="kpi-strip"></div></details>
+<div class="workspace">
+<aside class="card"><div class="filters"><input class="input" aria-label="搜索比赛" placeholder="搜索球队、联赛或编号" id="find"></div>
+<div id="fixtures"></div><div id="excluded"></div></aside>
+<div id="detail" class="card"><p class="muted">等待可用赛程</p></div>
+</div></section>
+<section id="tab-backtest" class="tab-panel">
+<div id="futureStats" class="card"></div>
+<p class="warn">旧回放中，赛前 60 分钟有 4 场输入越过截点，含封存集 1 场。该时点成绩仅供查错。每日判断只回放销售日 11 点。</p>
+<div class="section-header"><div><h1>历史赔率回放</h1><p class="muted">2026.10.25 — 12.24 · 销售日周四至周日 · 518 场完赛，另有 1 场取消、1 场无效</p></div></div>
+<div class="card"><div class="filters">
+<select id="split" aria-label="样本时段"><option value="test">封存测试 12.07 – 12.24</option><option value="valid">验证 11.23 – 12.06</option><option value="dev">开发 10.25 – 11.22</option></select>
+<select id="slot" aria-label="时点"><option value="11">销售日 11 点</option><option value="T60">排定开球前 60 分钟</option></select>
+<select id="group" aria-label="分组"></select>
+<select id="pool" aria-label="玩法"><option value="HAD">胜平负</option><option value="NET">净胜球</option><option value="TTG">总进球</option><option value="HHAD">三项让球</option></select></div>
+<div id="score"></div></div>
+<div class="card block"><div class="section-header"><h2>未来样本留档</h2><button id="review" class="btn btn-ghost">核对已完赛场次</button></div>
+<p class="muted">按实际采集时刻保存。定时档取目标前一分钟内的快照，关机、断网不补造。下表显示最近 150 条。</p>
+<div id="archive"></div>
+<form id="tag" class="formline"><label>赛后场次 ID<input name="id" required></label><label>误差分类<select name="category"><option>红牌</option><option>伤退</option><option>意外进球</option><option>球队关系待核</option><option>战术</option><option>其他</option></select></label><label>赛后证据网址<input type="url" name="url" required></label><button class="btn btn-ghost">追加观察</button></form><p class="muted">只作事后标记，不修改预测、不剔除比赛。归因待核实。</p><div id="tags"></div></div>
+</section>
+<section id="tab-personal" class="tab-panel">
+<div class="section-header"><div><h1 class="private">个人实账 · 手工记录</h1><p>与模拟账本分开保存。只记录已发生的收支，无资金操作。请勿输入姓名、账号、密码、票号或证件信息。</p></div></div>
+<div id="balances"></div>
+<form id="entry" class="card formline">
+<label>记账日期<input type="date" name="date" required></label>
+<label>流水号<input name="id" required maxlength="36"></label>
+<label>币种<select name="currency"><option>CNY</option><option>USD</option><option>EUR</option><option>HKD</option></select></label>
+<label>类别<select name="kind"><option>支出</option><option>部分返还</option><option>结算</option><option>取消</option><option>冲正</option><option>期初</option><option>预算</option></select></label>
+<label>本次金额<input name="amount" required inputmode="decimal" placeholder="0.00"></label>
+<label>关联流水号<input name="ref" placeholder="返还时填支出号"></label>
+<label>结算来源<select name="source"><option>手工核对</option><option>公开结果</option><option>匿名凭证</option><option>更正</option></select></label>
+<label>凭证别名（选填）<input name="receipt" placeholder="如 A-blue"></label>
+<button class="btn btn-primary" id="addEntry">记入个人账本</button></form>
+<p class="muted block">部分返还和结算只填本次新增金额，未返还填 0。取消填全额退款。冲正关联要撤销的流水号，从最近一笔开始，金额填 0。流水按录入顺序对账。</p>
+<div id="journal"></div>
+<div class="card block"><h3>备份与恢复</h3><p class="muted">完整 CSV 含匿名代号，请在本机妥善保管。恢复只追加新流水，重复内容自动跳过，冲突时整批退回。脱敏报表不能用于恢复。</p>
+<div class="formline"><a class="btn btn-ghost" href="/api/personal/export?mode=backup">完整 CSV 备份</a><a class="btn btn-ghost" href="/api/personal/export">脱敏报表</a><label>选择备份<input id="restore" type="file" accept=".csv"></label><button id="import" class="btn btn-ghost">导入并核对</button></div></div>
+</section>
+    <!-- TAB 2: FULL-POOL SPORTTERY CALCULATOR -->
+    <section id="tab-calculator" class="tab-panel">
+      <div class="calc-layout">
+        <div class="calc-matches-col">
+          <div class="filter-bar card">
+            <div class="filter-group">
+              <input type="text" id="matchSearch" class="input" placeholder="🔍 搜索球队、联赛或编号 (如 英超 / 周六001)..." />
+              <select id="leagueFilter" class="select">
+                <option value="">全部联赛</option>
+              </select>
+              <select id="dateFilter" class="select">
+                <option value="">全部日期</option>
+              </select>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="onlyPositiveEv" /> 仅看含正EV场次
+              </label>
+            </div>
+            <div class="muted small" id="matchCountSummary"></div>
+          </div>
+
+          <div id="matchCardsList" class="match-cards-list"></div>
+        </div>
+
+        <!-- Sticky Ticket Slip matching m.sporttery.cn -->
+        <aside class="calc-slip-col">
+          <div class="card slip-card">
+            <div class="slip-header">
+              <div>
+                <h3>🎫 模拟混合过关模拟单</h3>
+                <div class="muted small">同场不互串 · 2元/注 · 简化模拟规则</div>
+              </div>
+              <button class="btn btn-ghost btn-xs" id="btnClearSlip">清空</button>
+            </div>
+
+            <div id="slipLegs" class="slip-legs">
+              <div class="empty-hint">手工选择比赛，仅供模拟</div>
+            </div>
+
+            <div class="slip-section">
+              <label class="label-sm">过关方式（可多选容错）</label>
+              <div id="passTypePills" class="pass-pills"></div>
+            </div>
+
+            <div class="slip-section row-between">
+              <label class="label-sm">模拟倍数</label>
+              <div class="stepper">
+                <button class="step-btn" id="multMinus">-</button>
+                <input type="number" id="slipMultiple" min="1" max="9999" value="1" class="step-input" />
+                <button class="step-btn" id="multPlus">+</button>
+              </div>
+            </div>
+
+            <div id="slipWarnings" class="slip-warnings"></div>
+
+            <div class="slip-metrics" id="slipMetrics">
+              <div class="metric-row"><span>总注数 / 本金</span><strong>0 注 · ¥0</strong></div>
+              <div class="metric-row"><span>理论奖金区间</span><strong>¥0 ~ ¥0</strong></div>
+              <div class="metric-row"><span>组合命中估计（近似）</span><strong>0.0%</strong></div>
+              <div class="metric-row"><span>组合期望 EV</span><strong>0.0%</strong></div>
+            </div>
+
+            <div class="slip-section">
+              <input type="text" id="slipTitle" class="input" placeholder="方案备注标题（可选）" />
+            </div>
+
+            <button class="btn btn-primary btn-block" id="btnSaveTicket">💾 写入模拟账本追踪开奖</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 3: SIMULATED LEDGER & SETTLEMENT -->
+    <section id="tab-ledger" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>📒 模拟账本与战绩复盘</h2>
+          <p class="muted">本地 SQLite 持久化追踪每一单模拟，支持一键对接体彩官方开奖结果自动核算红黑与 ROI</p>
+        </div>
+        <button class="btn btn-primary" id="btnSettleTickets">✅ 一键同步官方开奖结算</button>
+      </div>
+
+      <div class="kpi-strip" id="ledgerKpis"></div>
+
+      <div class="card" style="margin-bottom: 18px;">
+        <div class="card-title-row">
+          <h3>📈 模拟账本累计盈亏曲线</h3>
+          <span class="muted small" id="ledgerCurveHint"></span>
+        </div>
+        <div id="ledgerChart" class="svg-chart-box"></div>
+      </div>
+
+      <div id="ticketsList" class="tickets-list"></div>
+    </section>
+    <section id="tab-settings" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>⚙️ 原模型参数实验</h2>
+          <p class="muted">仅影响当前研究和下一份留档。历史评分已封存。缺少赛前战绩时，相关参数只影响原模型内部混合比例。</p>
+        </div>
+        <div class="filter-group">
+          <button class="btn btn-ghost" id="btnResetConfig">恢复默认权重</button>
+          <button class="btn btn-primary" id="btnSaveConfig">💾 保存并立即重算</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>📐 多源动态权重与公式容量</h3>
+          <div class="form-grid" id="weightControls">
+            <div class="slider-row">
+              <div class="row-between"><label>市场赔率去水锚定容量 (w_market · 融合基准80%)</label><strong id="val_w_market">0.45</strong></div>
+              <input type="range" id="cfg_w_market" min="0.10" max="0.80" step="0.01" />
+              <small class="muted">默认对应滚动寻优 80% 市场基准权重；其余维度样本不足时权重自动回流此处</small>
+            </div>
+            <div class="slider-row">
+              <div class="row-between"><label>五年体彩同赔同构实证权重 (w_same_odds)</label><strong id="val_w_same_odds">0.08</strong></div>
+              <input type="range" id="cfg_w_same_odds" min="0.00" max="0.35" step="0.01" />
+              <small class="muted">滚动寻优最优值 0.08（配合 κ=120 有效样本收缩，修正体彩平局/单关/让球定价偏差）</small>
+            </div>
+            <div class="slider-row">
+              <div class="row-between"><label>五年历史战力 Elo+攻防泊松权重 (w_strength_5y)</label><strong id="val_w_strength_5y">0.08</strong></div>
+              <input type="range" id="cfg_w_strength_5y" min="0.00" max="0.35" step="0.01" />
+              <small class="muted">滚动寻优最优值 0.08（按两队五年体彩完赛场次动态门控）</small>
+            </div>
+            <div class="slider-row">
+              <div class="row-between"><label>多池泊松攻防统计权重 (w_poisson)</label><strong id="val_w_poisson">0.25</strong></div>
+              <input type="range" id="cfg_w_poisson" min="0.05" max="0.60" step="0.01" />
+              <small class="muted">控制多池分布内部近10场场均进失球在期望进球中的比重</small>
+            </div>
+            <div class="slider-row">
+              <div class="row-between"><label>近期战绩/主客/积分权重 (w_form)</label><strong id="val_w_form">0.14</strong></div>
+              <input type="range" id="cfg_w_form" min="0.00" max="0.40" step="0.01" />
+            </div>
+            <div class="slider-row">
+              <div class="row-between"><label>官方初盘→即时赔率变动权重 (w_odds_move)</label><strong id="val_w_odds_move">0.08</strong></div>
+              <input type="range" id="cfg_w_odds_move" min="0.00" max="0.30" step="0.01" />
+            </div>
+            <div class="slider-row">
+              <div class="row-between"><label>原模型混合参数 · 情报分保持 0 (w_intel)</label><strong id="val_w_intel">0.08</strong></div>
+              <input type="range" id="cfg_w_intel" min="0.00" max="0.30" step="0.01" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🔬 进球分布</h3>
+          <div class="form-grid">
+            <div class="slider-row">
+              <div class="row-between"><label>Dixon-Coles 低比分相关性 ρ (dc_rho)</label><strong id="val_dc_rho">-0.08</strong></div>
+              <input type="range" id="cfg_dc_rho" min="-0.18" max="0.06" step="0.01" />
+              <small class="muted">负值小幅提升 0:0 / 1:1 平局与低比分概率，贴近现代足球实证分布</small>
+            </div>
+            <div class="slider-row">
+              <div class="row-between"><label>主场攻防系数 (home_advantage)</label><strong id="val_home_advantage">1.12</strong></div>
+              <input type="range" id="cfg_home_advantage" min="1.00" max="1.30" step="0.01" />
+            </div>
+            <div class="slider-row">
+              <div class="row-between"><label>半场进球占比 τ (ht_goal_share)</label><strong id="val_ht_goal_share">0.44</strong></div>
+              <input type="range" id="cfg_ht_goal_share" min="0.38" max="0.50" step="0.01" />
+            </div>
+            </div></div></div></section>
+</main><div id="toast" class="toast" role="status"></div>
+<script src="/static/app.js"></script>
+<script src="/static/research.js"></script>
+<script src="/static/daily.js"></script>
+</body></html>

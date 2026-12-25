@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: sporttery-quant-pro
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT --timeout 180
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: PYTHONUTF8
+        value: "1"
+      - key: SQ_AUTO_WORKER
+        value: "1"
+      - key: APP_PASSWORD
+        generateValue: true

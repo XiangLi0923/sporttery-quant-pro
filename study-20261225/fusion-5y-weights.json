@@ -1,0 +1,256 @@
+{
+  "version": "fusion-5y-v1",
+  "generated_at": "2026-12-26T00:08:25+08:00",
+  "archive": {
+    "available": true,
+    "total_matches": 21651,
+    "completed": 21480,
+    "completed_with_had": 20515,
+    "min_date": "2021-12-26",
+    "max_date": "2026-12-23",
+    "leagues": 77,
+    "movements": 594
+  },
+  "kernel_params": {
+    "sigma": 0.042,
+    "struct_boost": 2.0,
+    "single_boost": 1.5,
+    "league_boost": 1.9,
+    "half_life_days": 900.0,
+    "shrink_kappa": 120.0,
+    "tight_tol": 0.025
+  },
+  "allocation": {
+    "mode": "linear",
+    "temp": 1.04,
+    "shrink_kappa": 120.0,
+    "base_weights": {
+      "w_market": 0.8,
+      "w_same_odds": 0.08,
+      "w_strength_5y": 0.08,
+      "w_aux_surface": 0.04
+    }
+  },
+  "evaluations": {
+    "macro_train_2025_202610": {
+      "n": 8123,
+      "avg_effective_weights": {
+        "market": 0.8536,
+        "same_odds": 0.0734,
+        "strength_5y": 0.0731,
+        "aux_surface": 0.0
+      },
+      "avg_n_eff": 1656.9,
+      "market": {
+        "brier": 0.58917,
+        "logloss": 0.98827,
+        "ece": 0.03144,
+        "top1_hits": 4276
+      },
+      "same_odds_shrunk": {
+        "brier": 0.58834,
+        "logloss": 0.98753
+      },
+      "strength_5y_only": {
+        "brier": 0.61981,
+        "logloss": 1.03259
+      },
+      "fusion_5y": {
+        "brier": 0.58826,
+        "logloss": 0.98678,
+        "ece": 0.01723,
+        "top1_hits": 4267,
+        "delta_brier_vs_market": -0.00091,
+        "delta_logloss_vs_market": -0.00149
+      }
+    },
+    "macro_oos_20261123_20261224": {
+      "n": 321,
+      "avg_effective_weights": {
+        "market": 0.8476,
+        "same_odds": 0.0745,
+        "strength_5y": 0.0779,
+        "aux_surface": 0.0
+      },
+      "avg_n_eff": 1963.8,
+      "market": {
+        "brier": 0.6378,
+        "logloss": 1.05524,
+        "ece": 0.09781,
+        "top1_hits": 150
+      },
+      "same_odds_shrunk": {
+        "brier": 0.62854,
+        "logloss": 1.04252
+      },
+      "strength_5y_only": {
+        "brier": 0.62668,
+        "logloss": 1.04153
+      },
+      "fusion_5y": {
+        "brier": 0.63147,
+        "logloss": 1.04615,
+        "ece": 0.0825,
+        "top1_hits": 150,
+        "delta_brier_vs_market": -0.00632,
+        "delta_logloss_vs_market": -0.00909
+      }
+    },
+    "study_dev_11": {
+      "n": 200,
+      "avg_effective_weights": {
+        "market": 0.8159,
+        "same_odds": 0.0744,
+        "strength_5y": 0.078,
+        "aux_surface": 0.0317
+      },
+      "avg_n_eff": 1990.2,
+      "market": {
+        "brier": 0.55373,
+        "logloss": 0.93872,
+        "ece": 0.05846,
+        "top1_hits": 115
+      },
+      "same_odds_shrunk": {
+        "brier": 0.55597,
+        "logloss": 0.94216
+      },
+      "strength_5y_only": {
+        "brier": 0.57043,
+        "logloss": 0.9622
+      },
+      "fusion_5y": {
+        "brier": 0.55357,
+        "logloss": 0.93821,
+        "ece": 0.04097,
+        "top1_hits": 115,
+        "delta_brier_vs_market": -0.00016,
+        "delta_logloss_vs_market": -0.00051
+      },
+      "original_v1": {
+        "brier": 0.55395,
+        "logloss": 0.93968,
+        "ece": 0.05067,
+        "top1_hits": 114
+      },
+      "daily_shortlist_fusion": {
+        "days": 17,
+        "n": 16,
+        "hits": 13,
+        "market_hits": 13,
+        "same_as_market": 15
+      },
+      "daily_shortlist_v1": {
+        "days": 17,
+        "n": 16,
+        "hits": 13,
+        "market_hits": 13,
+        "same_as_market": 13
+      }
+    },
+    "study_valid_11_oos": {
+      "n": 77,
+      "avg_effective_weights": {
+        "market": 0.8138,
+        "same_odds": 0.0742,
+        "strength_5y": 0.08,
+        "aux_surface": 0.032
+      },
+      "avg_n_eff": 1897.5,
+      "market": {
+        "brier": 0.67228,
+        "logloss": 1.10407,
+        "ece": 0.13273,
+        "top1_hits": 36
+      },
+      "same_odds_shrunk": {
+        "brier": 0.65952,
+        "logloss": 1.08641
+      },
+      "strength_5y_only": {
+        "brier": 0.64381,
+        "logloss": 1.06451
+      },
+      "fusion_5y": {
+        "brier": 0.66356,
+        "logloss": 1.09125,
+        "ece": 0.13117,
+        "top1_hits": 36,
+        "delta_brier_vs_market": -0.00873,
+        "delta_logloss_vs_market": -0.01282
+      },
+      "original_v1": {
+        "brier": 0.66596,
+        "logloss": 1.09488,
+        "ece": 0.13703,
+        "top1_hits": 36
+      },
+      "daily_shortlist_fusion": {
+        "days": 8,
+        "n": 7,
+        "hits": 4,
+        "market_hits": 4,
+        "same_as_market": 7
+      },
+      "daily_shortlist_v1": {
+        "days": 8,
+        "n": 7,
+        "hits": 4,
+        "market_hits": 4,
+        "same_as_market": 7
+      }
+    },
+    "study_test_11_audit": {
+      "n": 62,
+      "avg_effective_weights": {
+        "market": 0.8205,
+        "same_odds": 0.0752,
+        "strength_5y": 0.0754,
+        "aux_surface": 0.0289
+      },
+      "avg_n_eff": 2103.0,
+      "market": {
+        "brier": 0.58414,
+        "logloss": 0.97862,
+        "ece": 0.14051,
+        "top1_hits": 34
+      },
+      "same_odds_shrunk": {
+        "brier": 0.58214,
+        "logloss": 0.97582
+      },
+      "strength_5y_only": {
+        "brier": 0.60024,
+        "logloss": 1.00711
+      },
+      "fusion_5y": {
+        "brier": 0.5833,
+        "logloss": 0.97831,
+        "ece": 0.11405,
+        "top1_hits": 34,
+        "delta_brier_vs_market": -0.00084,
+        "delta_logloss_vs_market": -0.0003
+      },
+      "original_v1": {
+        "brier": 0.58238,
+        "logloss": 0.97597,
+        "ece": 0.07257,
+        "top1_hits": 35
+      },
+      "daily_shortlist_fusion": {
+        "days": 8,
+        "n": 5,
+        "hits": 3,
+        "market_hits": 3,
+        "same_as_market": 5
+      },
+      "daily_shortlist_v1": {
+        "days": 8,
+        "n": 5,
+        "hits": 3,
+        "market_hits": 3,
+        "same_as_market": 5
+      }
+    }
+  }
+}
