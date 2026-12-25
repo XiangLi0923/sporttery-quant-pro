@@ -1,4 +1,4 @@
-import os, csv, hmac, threading, webbrowser, re
+import os, csv, hmac, time, threading, webbrowser, re
 from contextlib import closing
 from pathlib import Path
 from flask import Flask, Response, jsonify, request, send_from_directory
@@ -24,6 +24,12 @@ def _trusted_hosts():
 class DynamicHostRequest(Flask.request_class):
     @property
     def trusted_hosts(self):
+        if os.environ.get("RENDER"):
+            if self.path=="/healthz":
+                return None
+            raw_host=(self.headers.get("host") or "").split(":")[0].strip()
+            if re.fullmatch(r"(10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+)",raw_host):
+                return None
         return _trusted_hosts()
 
 app=Flask(__name__,static_folder="static")
@@ -42,10 +48,13 @@ def config():
 
 @app.get("/healthz")
 def healthz():
-    return jsonify(ok=True,status="up",archive_5y=hdb.get_archive_summary())
+    if request.args.get("detail")=="1":
+        return jsonify(ok=True,status="up",archive_5y=hdb.get_archive_summary())
+    return jsonify(ok=True,status="up")
 
 @app.before_request
 def guard():
+    _=request.host
     if request.path=="/healthz":
         return None
     pwd=os.environ.get("APP_PASSWORD","").strip()
@@ -225,6 +234,7 @@ def settle():
 _WORKER_LOCK=threading.Lock()
 _WORKER_STARTED=False
 def _background_entry():
+    time.sleep(3)
     try:
         summary=hdb.get_archive_summary()
         if summary.get("completed_with_had",0)<5000:

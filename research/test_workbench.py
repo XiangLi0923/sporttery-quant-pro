@@ -386,8 +386,9 @@ class Workspace(unittest.TestCase):
             ok_tok=base64.b64encode(b'admin:my-render-secret').decode()
             r_ok=self.c.get('/api/personal',headers={'Host':'sporttery-quant-pro.onrender.com','Authorization':f'Basic {ok_tok}'})
             self.assertEqual(r_ok.status_code,200)
-            # Untrusted host is still rejected with 400
-            self.assertEqual(self.c.get('/healthz',headers={'Host':'evil.example.com'}).status_code,400)
+            # Internal Kubernetes pod IP probe on /healthz must pass (200), while untrusted external host on API is rejected (400)
+            self.assertEqual(self.c.get('/healthz',headers={'Host':'10.204.18.9:10000'}).status_code,200)
+            self.assertEqual(self.c.get('/api/dashboard',headers={'Host':'evil.example.com'}).status_code,400)
         # 2. Fail-closed on Render if APP_PASSWORD is forgotten
         with patch.dict(os.environ,{'RENDER':'true','APP_PASSWORD':''}):
             self.assertEqual(self.c.get('/api/personal',headers={'Host':'sporttery-quant-pro.onrender.com'}).status_code,403)
