@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 import app
-from backend import relay as r, observatory as obs, history_db as hist
+from backend import relay as r, observatory as obs, history_db as hist, enrichment
 from research.collect import ROOT,TZ,now
 from research.test_workbench import _synthetic_fixture
 
@@ -21,7 +21,7 @@ class Relay(unittest.TestCase):
         self.root=Path(tmp.name)
         for module,name,path in [(obs,'DB','obs'),(hist,'HISTORY_DB','archive'),(r,'KEY','sender')]:
             self.enterContext(patch.object(module,name,self.root/path))
-        self.enterContext(patch.dict(os.environ,{'RENDER':'true','APP_PASSWORD':'test',r.VERIFY:r.pair()}))
+        self.enterContext(patch.dict(os.environ,{'RENDER':'true','APP_PASSWORD':'test','SQ_SKIP_HYDRATE':'1',r.VERIFY:r.pair()}))
         self.key=r.Ed25519PrivateKey.from_private_bytes(r.KEY.read_bytes())
         self.client=app.app.test_client()
         self.auth={'Authorization':'Basic '+base64.b64encode(b'local:test').decode()}
@@ -69,12 +69,17 @@ class Relay(unittest.TestCase):
             self.assertEqual(self.client.post(path,json={},headers=self.auth).status_code,403)
 
     def test_stale_and_missing_archive(self):
-        stale=(datetime.now(TZ)-timedelta(minutes=10)).isoformat()
+        stale=(datetime.now(TZ)-timedelta(hours=19)).isoformat()
         self.assertEqual(self.send('calendar',r.encode(dict(value=self.value,at=stale))).status_code,422)
         self.assertEqual(self.send('calendar',r.encode(dict(value=self.value,at=now()))).status_code,200)
         d=self.page()
         self.assertEqual(len(d['matches']),1)
+        self.assertEqual(d['meta']['status'],'本机同步')
         self.assertIsNone(d['decision']['days'][self.m['businessDate']]['pick'])
+        snap=(datetime.now(TZ)-timedelta(minutes=25)).isoformat()
+        with closing(obs.connect()) as db,db:
+            db.execute('update feeds set at=?',(snap,))
+        self.assertEqual(self.page()['meta']['status'],'云端快照')
         with closing(obs.connect()) as db,db:
             db.execute('update feeds set at=?',(stale,))
         self.assertEqual(self.page()['meta']['status'],'离线')
@@ -104,3 +109,28 @@ class Relay(unittest.TestCase):
                 self.assertEqual(d['meta']['status'],'本机同步')
                 self.assertIn('fusion',d['matches'][0])
                 self.assertEqual(self.send('history',b'not compressed').status_code,422)
+
+    def test_cold_boot_seed_hydration_and_enrichment(self):
+        if not enrichment.SEED_5Y.is_file() or not enrichment.SEED_LIVE.is_file():
+            self.skipTest('bootstrap seeds not yet generated')
+        res=enrichment.hydrate_seed_if_empty()
+        self.assertTrue(res['hydrated_5y'])
+        self.assertTrue(res['hydrated_live'])
+        hz=self.client.get('/healthz?detail=1').json
+        self.assertGreaterEqual(hz['archive_5y']['completed_with_had'],20000)
+        self.assertGreaterEqual(hz['enriched_matches'],1)
+        # Also verify relayed enriched details populate fundamentals
+        det={
+            'odds_history':{'hadList':[{'h':'1.55','d':'3.95','a':'5.10','updateDate':now()[:10],'updateTime':'08:00:00'}]},
+            'feature':{'goalAvg':{'homeGoalAvgCnt':2.2,'awayGoalAvgCnt':0.9},'lossGoalAvg':{'homeLossGoalAvgCnt':0.8,'awayLossGoalAvgCnt':1.7}},
+            'tables':{'tables':[{'sportteryTeamId':11,'teamShortName':'利物浦','ranking':1,'points':42,'totalLegCnt':17,'winGoalMatchCnt':13,'drawMatchCnt':3,'lossGoalMatchCnt':1}]},
+            'injuries':{'home':[{'team':'利物浦','name':'测试球员','no':'5','pos':'后卫','apps':10,'starts':8,'kind':'伤停'}],'away':[]},
+        }
+        resp=self.send('calendar',r.encode(dict(value=self.value,at=now(),details={str(self.m['matchId']):det})))
+        self.assertEqual(resp.status_code,200)
+        d=self.page()
+        m0=d['matches'][0]
+        self.assertEqual(m0['fundamentals']['standings']['home']['rank'],1)
+        self.assertEqual(m0['fundamentals']['injuries']['total'],1)
+        self.assertTrue(m0['fundamentals']['goals_10']['available'])
+        self.assertIn('fusion',m0)

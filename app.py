@@ -4,7 +4,7 @@ from pathlib import Path
 from flask import Flask, Response, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
-from backend import database as db, observatory as obs, personal, daily, relay, history_db as hdb
+from backend import database as db, observatory as obs, personal, daily, relay, history_db as hdb, enrichment
 from backend.backtester import settle_pending_tickets
 from backend.optimizer import evaluate_ticket, PASS_TYPE_MAP
 from backend.sporttery_client import SportteryClient
@@ -41,6 +41,8 @@ app.register_blueprint(personal.bp)
 client=SportteryClient()
 list_tickets=db.list_tickets
 db.init_db()
+if os.environ.get("RENDER")=="true" and os.environ.get("SQ_SKIP_HYDRATE")!="1":
+    enrichment.hydrate_seed_if_empty()
 limits={"w_market":(.1,.8),"w_same_odds":(0,.35),"w_strength_5y":(0,.35),"w_poisson":(.05,.6),"w_form":(0,.4),"w_odds_move":(0,.3),"w_intel":(0,.3),"dc_rho":(-.18,.06),"home_advantage":(1,1.3),"ht_goal_share":(.38,.50)}
 def config():
     cfg=db.get_config()
@@ -49,7 +51,12 @@ def config():
 @app.get("/healthz")
 def healthz():
     if request.args.get("detail")=="1":
-        return jsonify(ok=True,status="up",archive_5y=hdb.get_archive_summary())
+        with closing(obs.connect()) as cx:
+            has_feed=cx.execute("select at from feeds order by id desc limit 1").fetchone()
+            enr_cnt=cx.execute("select count(*) from sqlite_master where type='table' and name='match_details'").fetchone()[0]
+            det_rows=cx.execute("select count(*) from match_details").fetchone()[0] if enr_cnt else 0
+        return jsonify(ok=True,status="up",archive_5y=hdb.get_archive_summary(),
+                       latest_feed=has_feed[0] if has_feed else None,enriched_matches=det_rows)
     return jsonify(ok=True,status="up")
 
 @app.before_request
@@ -257,6 +264,8 @@ def settle():
 _WORKER_LOCK=threading.Lock()
 _WORKER_STARTED=False
 def _background_entry():
+    if os.environ.get("SQ_SKIP_HYDRATE")!="1":
+        enrichment.hydrate_seed_if_empty()
     time.sleep(3)
     try:
         summary=hdb.get_archive_summary()

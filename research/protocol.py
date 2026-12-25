@@ -73,7 +73,7 @@ def baseline(q,config=None):
     hist=q['history']
     clean_hist,_=clean(hist,datetime.fromisoformat(q['cutoff']))
     if clean_hist!=hist:raise ValueError('题目含越界或未知字段')
-    m=_reconstruct_historical_match(q['match'],{'oddsHistory':hist},{},{})
+    m=_reconstruct_historical_match(q['match'],{'oddsHistory':hist},q.get('feature') or {},q.get('tables') or {})
     if m is None or not m['pools']['HAD']:return None,{}
     m.update(business_date=q['sale'],match_time=(q.get('scheduled') or '')[11:19])
     for flag in m['pool_flags'].values():flag.update(single=False,all_up=False,status='Unknown')

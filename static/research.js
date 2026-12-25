@@ -17,14 +17,15 @@ function showDashboard({meta:m,matches}){
  const cloud=m.relay;
  document.body.classList.toggle("research-cloud",!!cloud);
  const when=m.last_update_time?ts(m.last_update_time):"";
- $("lastUpdateText").textContent=m.status+(when?" · 最近成功采集 "+when:" · 尚无成功采集");
+ $("lastUpdateText").textContent=m.status+(when?" · 最近采集 "+when:" · 尚无成功采集");
  let msg=error;
  if(cloud){
-   msg+=(msg?"。":"")+(m.status==="离线"?"请在已配对电脑打开 start.bat 并保持运行，网页会自动复查。":
-      "已同步 "+matches.length+" 场 · 历史有效样本 "+(m.archive_5y?.completed_with_had||0).toLocaleString("zh-CN")+" 场 · 每 4 分钟更新");
-   msg+="　云端仅供研究，记录为临时缓存。记账、补录和长期留档请用本机。";
- }else if(paired){
-   msg+=(msg?"。":"")+(paired.ok?"已同步到云端 · "+ts(paired.at)+" · "+paired.usable+" 场可用，"+paired.fused+" 场已结合历史库":"云端同步未成功 · "+paired.reason+"，将自动重试。本机可独立使用。");
+   const arCnt=(m.archive_5y?.completed_with_had||0).toLocaleString("zh-CN");
+   msg+=(msg?"。":"")+(m.status==="离线"?"云端赛前快照已超期，请在已配对电脑打开 start.bat 刷新同步。":
+      (m.status==="本机同步"?"本机实时同步在线 · ":"云端全量数据就绪 · ")+"在售 "+matches.length+" 场五维官方数据 · 五年历史有效样本 "+arCnt+" 场");
+   msg+="　（云端为研究只读模式，记账与手工补录请用本机）";
+ }else if(paired && paired.ok!==undefined){
+   msg+=(msg?"。":"")+(paired.ok?"已同步到云端 · "+ts(paired.at)+" · "+paired.usable+" 场五维数据就绪，"+paired.fused+" 场已结合五年库":"云端同步暂缓 · "+(paired.reason||"连接重试中")+"，本机独立全量运行并自动重试。");
  }
  notice.textContent=msg;
  notice.hidden=!msg;
@@ -35,8 +36,11 @@ function showDashboard({meta:m,matches}){
 
  $("lastUpdateText").className=m.status==="离线"?"warn":"muted";
  const ar5=m.archive_5y;
- const arKpi=ar5?.completed_with_had?kpi("五年体彩历史库",ar5.completed_with_had+" 场",(ar5.min_date||"")+" 至 "+(ar5.max_date||"")+" · "+ar5.leagues+" 联赛"):kpi("超过 24 小时未变",matches.filter(x=>x.review.age>1440).length,"以胜平负最后更新时间为准");
- $("summary").innerHTML=kpi("赛前场次",matches.length,m.leagues.length+" 个联赛")+arKpi+kpi("有证据的场次",matches.filter(x=>x.review.evidence.length).length,"仅记录原文与时间")+kpi("已留档预测",m.archived,"定时和手动快照合计");
+ const enrCnt=matches.filter(x=>x.fundamentals?.goals_10?.available||x.fundamentals?.has_standings).length;
+ const injMatches=matches.filter(x=>(x.fundamentals?.injuries?.total||0)>0||x.review.evidence.length>0).length;
+ const injPlayers=matches.reduce((s,x)=>s+(x.fundamentals?.injuries?.total||0),0);
+ const arKpi=ar5?.completed_with_had?kpi("五年体彩历史库",ar5.completed_with_had.toLocaleString("zh-CN")+" 场",(ar5.min_date||"")+" 至 "+(ar5.max_date||"")+" · "+ar5.leagues+" 联赛"):kpi("超过 24 小时未变",matches.filter(x=>x.review.age>1440).length,"以胜平负最后更新时间为准");
+ $("summary").innerHTML=kpi("在售赛前场次",matches.length+" 场",m.leagues.length+" 个联赛 · 五维特征 "+enrCnt+"/"+matches.length)+arKpi+kpi("官方伤停与证据",injMatches+" 场","官方伤停 "+injPlayers+" 人 · 含公开登记")+kpi("已留档预测",m.archived,"定时和手动快照合计");
  const old=$("day").value;
  $("day").innerHTML='<option value="">全部销售日</option>'+opts(m.dates);
  if(m.dates.includes(old))$("day").value=old;
@@ -47,7 +51,17 @@ function fixtures(){
  const query=$("find").value.trim().toLowerCase();
  const rows=(state.dashboard?.matches||[]).filter(m=>(!$("day").value||m.business_date===$("day").value)&&[m.match_num,m.league,m.home_team,m.away_team,m.match_id].join(" ").toLowerCase().includes(query));
  if(!rows.some(m=>m.match_id===selected))selected=rows[0]?.match_id;
- $("fixtures").innerHTML=rows.map(m=>`<button class="fixture" data-id="${m.match_id}" aria-pressed="${selected===m.match_id}"><small>${esc(m.match_num)} · ${esc(m.league)}　${esc(m.match_date.slice(5))} ${esc(m.match_time.slice(0,5))}</small><strong>${esc(m.home_team)} <span>vs</span> ${esc(m.away_team)}</strong><small>${m.review.evidence.length?m.review.evidence.length+" 条证据":"缺赛前证据"}${m.review.age>1440?" · 赔率较旧":""}</small></button>`).join("")||'<p class="empty">没有可展示的比赛</p>';
+ $("fixtures").innerHTML=rows.map(m=>{
+  const fd=m.fundamentals||{}, injN=fd.injuries?.total||0, chg=fd.odds_track?.changes||0;
+  const rkH=m.home_rank?`[${m.home_rank}]`:"", rkA=m.away_rank?`[${m.away_rank}]`:"";
+  const tags=[
+   fd.goals_10?.available?"积分·近10场":"",
+   chg>0?`变盘${chg}次`:"",
+   injN>0?`官方伤停${injN}人`:(m.review.evidence.length?`${m.review.evidence.length}条证据`:"官方0伤停"),
+   m.review.age>1440?"赔率较旧":""
+  ].filter(Boolean).join(" · ");
+  return `<button class="fixture" data-id="${m.match_id}" aria-pressed="${selected===m.match_id}"><small>${esc(m.match_num)} · ${esc(m.league)}　${esc(m.match_date.slice(5))} ${esc(m.match_time.slice(0,5))}</small><strong>${esc(m.home_team)}${rkH?`<small class="rk">${esc(rkH)}</small>`:""} <span>vs</span> ${esc(m.away_team)}${rkA?`<small class="rk">${esc(rkA)}</small>`:""}</strong><small>${esc(tags)}</small></button>`;
+ }).join("")||'<p class="empty">没有可展示的比赛</p>';
  if(!selected){$("detail").textContent="暂无符合条件的赛前数据，不作判断。";return}
  const m=state.matchesMap[selected],r=m.review,t=state.dashboard.meta,f=m.fusion;
  const {market,original,fusion:fusProb,same_odds:soProb,strength_5y:stProb}=r.probabilities;
@@ -79,9 +93,29 @@ function fixtures(){
   ${gbTxt?`<p class="muted small">${esc(gbTxt+tsTxt)}</p>`:""}
   ${sampleTbl}`;
  }
+ const fd=m.fundamentals||{};
+ let fundHtml="";
+ if(fd.has_standings||fd.goals_10?.available||fd.odds_track?.ticks||fd.injuries?.total){
+  const hs=fd.standings?.home, as=fd.standings?.away, g10=fd.goals_10||{}, rec=fd.records||{}, ot=fd.odds_track||{}, inj=fd.injuries||{home:[],away:[],total:0};
+  const fmtSt=s=>s?`#${s.rank??"—"} · ${s.points??"—"}分（${s.played}场 ${s.w}胜${s.d}平${s.l}负${s.ppg!=null?" · 场均"+s.ppg.toFixed(2)+"分":""}）`:"暂无积分榜";
+  const fRows=[];
+  if(hs||as)fRows.push(["官方积分排名",fmtSt(hs),fmtSt(as)]);
+  if(g10.available)fRows.push(["近10场场均进/失球",`进 ${g10.home_gf} / 失 ${g10.home_ga}`,`进 ${g10.away_gf} / 失 ${g10.away_ga}`]);
+  if(rec.last10)fRows.push([`近期总战绩 (${rec.last10.n}场)`,`${rec.last10.home_wdl}${rec.last10.home_ratio?" ("+rec.last10.home_ratio+")":""}`,`${rec.last10.away_wdl}${rec.last10.away_ratio?" ("+rec.last10.away_ratio+")":""}`]);
+  if(rec.venue10)fRows.push(["同主客近况",`主场 ${rec.venue10.home_wdl}`,`客场 ${rec.venue10.away_wdl}`]);
+  if(rec.h2h)fRows.push([`同主客交锋 (${rec.h2h.n}场)`,`主队 ${rec.h2h.home_wdl}`,`客队 ${rec.h2h.away_wdl}`]);
+  if(ot.open_had&&ot.current_had){
+   const oStr=ot.open_had.map(v=>v.toFixed(2)).join(" / "), cStr=ot.current_had.map(v=>v.toFixed(2)).join(" / ");
+   fRows.push(["胜平负初盘 → 即时盘",`初盘 ${oStr}`,`即时 ${cStr}（变动 ${ot.changes} 次）`]);
+  }
+  const renderInjSide=(lbl,arr)=>arr?.length?`<div class="inj-side"><b>${esc(lbl)}（${arr.length}人）</b><div class="inj-chips">${arr.map(p=>`<span class="inj-chip ${p.kind==="停赛"?"inj-susp":""}"><strong>${esc(p.name)}</strong>${p.no?` #${esc(p.no)}`:""}${p.pos?` · ${esc(p.pos)}`:""}<small>出场${p.apps}/首发${p.starts} · ${esc(p.kind)}</small></span>`).join("")}</div></div>`:`<div class="inj-side"><b>${esc(lbl)}</b><span class="muted small">官方当前 0 人伤停</span></div>`;
+  fundHtml=`<h3>体彩官方五维基本面 · 积分 · 近况 · 初即盘 · 伤停</h3>
+  ${fRows.length?table(["对比维度",m.home_team+" (主)",m.away_team+" (客)"],fRows):""}
+  <div class="inj-grid">${renderInjSide(m.home_team+" 伤停/停赛",inj.home)}${renderInjSide(m.away_team+" 伤停/停赛",inj.away)}</div>`;
+ }
  $("detail").innerHTML=`<div class="eyebrow">${esc(m.league)}　/　${esc(m.match_num)}　/　ID ${selected}</div>
- <h2>${esc(m.home_team)} <span class="muted">vs</span> ${esc(m.away_team)}</h2>
- <p class="muted">销售日 ${esc(m.business_date)}　排定开赛 ${ts(r.scheduled)}　实际开球待核</p>
+ <h2>${esc(m.home_team)}${m.home_rank?`<small class="rk">[${m.home_rank}]</small>`:""} <span class="muted">vs</span> ${esc(m.away_team)}${m.away_rank?`<small class="rk">[${m.away_rank}]</small>`:""}</h2>
+ <p class="muted">销售日 ${esc(m.business_date)}　排定开赛 ${ts(r.scheduled)}　让球线 ${esc(m.goal_line_str)}　${m.pool_flags.HAD.single?"支持单关":"串关"}</p>
  <p class="warn">${esc(r.verdict)}${t.status==="离线"?" · 只读缓存":""}</p>
  <h3>胜平负概率与多源对照</h3>
  ${fusProb?.HAD?dist(fusProb.HAD,"五年融合",true):""}
@@ -91,6 +125,7 @@ function fixtures(){
  ${dist(original.HAD,"多池盘口")}
  <p class="muted">融合模型首位以外的概率合计 ${pct(r.uncertainty)}。历史同赔与战力仅修正定价系统偏差，不保证单场盈亏。</p>
  ${fusionHtml}
+ ${fundHtml}
  <details><summary>净胜球、总进球与三项让球</summary>
  ${more("NET",["≤−3","−2","−1","0","+1","+2","≥+3"])}<small>市场净胜球用比分近似，胜负其他分别归入两端。</small>
  ${original.TTG?more("TTG",["0","1","2","3","4","5","6","7+"]):"总进球缺失"}
@@ -107,7 +142,7 @@ function fixtures(){
  <label>立场<select name="stance">${opts(["待核实","确认","否认"])}</select></label>
  <label>摘要<input name="summary" required></label><button class="btn btn-primary">登记证据</button></form>
  <p class="muted">A 为官方一手，B 为权威二手，C 只作线索。转载请填同一原始发布者。证据不直接调整概率。</p></details>
- <div class="source">体彩官方 A 级 · getMatchCalculatorV1 · 胜平负更新 ${ts(r.latest)}<br>输入截点 ${ts(t.last_update_time)} · ${esc(t.version)} · 未恢复完整初盘、实时排名及临停历史</div>`;
+ <div class="source">体彩官方五维 A 级接口 · getMatchCalculatorV1 / getFixedBonusV1 / getMatchFeatureV1 / getMatchTablesV1 / getInjurySuspensionV1 · 胜平负更新 ${ts(r.latest)}<br>输入截点 ${ts(t.last_update_time)} · ${esc(t.version)} · 五年历史库 ${(t.archive_5y?.completed_with_had||0).toLocaleString("zh-CN")} 场完赛样本</div>`;
  if(t.relay){
    $("injuries").hidden=true;
    $("evidence").closest("details").hidden=true;

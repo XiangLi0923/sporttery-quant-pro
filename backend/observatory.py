@@ -6,7 +6,7 @@ from collections import defaultdict
 from urllib.parse import urlsplit
 from pathlib import Path
 from .sporttery_client import BASE_URL,SportteryClient
-from . import fusion, history_db as hdb
+from . import fusion, history_db as hdb, enrichment
 from research.collect import ROOT,RAW,STUDY,read,TZ,now
 from research.protocol import VERSION,KEYS,baseline,clean,stamp
 from .personal import require
@@ -99,7 +99,8 @@ def fetch(db,client,force):
     if relay.receiver():
         if last:
             age=(datetime.now(TZ)-datetime.fromisoformat(last[0])).total_seconds()
-            return last[0],json.loads(last[1]),'本机同步' if 0<=age<=relay.TTL else '离线'
+            state='本机同步' if 0<=age<=relay.LIVE_TTL else ('云端快照' if 0<=age<=relay.TTL else '离线')
+            return last[0],json.loads(last[1]),state
         return now(),{'matchInfoList':[],'lastUpdateTime':'','missing':True},'离线'
     if last and not force and 0<=(datetime.now(TZ)-datetime.fromisoformat(last[0])).total_seconds()<90:
         return last[0],json.loads(last[1]),'缓存'
@@ -130,23 +131,28 @@ def kickoff(r):
 def deadlines(r):
     return {'11':datetime.fromisoformat(r['businessDate']+'T11:00:00').replace(tzinfo=TZ),'T60':kickoff(r)-timedelta(hours=1)}
 
-def observe(r,cut,past,items,config,offline):
+def observe(r,cut,past,items,config,offline,detail=None):
     ko=kickoff(r)
     require(r.get('matchStatus')=='Selling' and ko>cut,'已开赛、停售、延期或状态未知')
     flags={p['poolCode']:p for p in r['poolList'] if p.get('poolStatus')=='Selling'}
+    det_oh=(detail or {}).get('odds_history') or {}
     hist={}
     for pool in KEYS:
         if pool.upper() not in flags or not r.get(pool):continue
         latest=r[pool]
         if stamp(latest)>cut:continue
-        hist[pool+'List']=[s[pool] for s in past if s.get(pool) and stamp(s[pool])<stamp(latest)]+[latest]
+        bonus_ticks=[x for x in (det_oh.get(pool+'List') or []) if isinstance(x,dict)]
+        feed_ticks=[s[pool] for s in past if s.get(pool) and stamp(s[pool])<stamp(latest)]
+        hist[pool+'List']=bonus_ticks+feed_ticks+[latest]
     h,issues=clean(hist,cut)
     require(h['hadList'],'缺可用胜平负或已停售')
     m={k:r[k] for k in ['matchId','matchNumStr','matchDate','homeTeamId','awayTeamId','leagueId']}
     m.update(homeTeam=r['homeTeamAbbName'],awayTeam=r['awayTeamAbbName'],leagueNameAbbr=r['leagueAbbName'])
     q=dict(match=m,history=h,issues=issues,sale=r['businessDate'],scheduled=ko.isoformat(),actual=None,source=CALENDAR,tz='Asia/Shanghai',
-           version=VERSION,cutoff=cut.isoformat(),sale_status=r['matchStatus'],pool_status=r['poolList'],config=config)
+           version=VERSION,cutoff=cut.isoformat(),sale_status=r['matchStatus'],pool_status=r['poolList'],config=config,
+           feature=(detail or {}).get('feature') or {},tables=(detail or {}).get('tables') or {})
     result,dist=baseline(q,config)
+    result['fundamentals']=enrichment.build_fundamentals_view(result,detail)
     for pool,options in result['analysis']['pools'].items():
         f=flags.get(pool,{})
         single=f.get('bettingSingle')==1
@@ -168,13 +174,16 @@ def dashboard(client,config,force=False,timer=False):
         for (doc,) in db.execute('select body from feeds where at<? and at>=?',(at,(cut-timedelta(days=4)).isoformat())):
             for r in listed(json.loads(doc)):past[r['matchId']].append(r)
         rows=listed(v);matches=[];problems=[];seen=set()
+        from . import relay
+        active_mids=[r.get('matchId') for r in rows if isinstance(r.get('matchId'),int)]
+        details_map=enrichment.load_or_fetch_details(db,client,active_mids,allow_network=(status!='离线' and not relay.receiver()))
         for r in rows:
             mid=r.get('matchId')
             try:
                 require(isinstance(mid,int) and mid not in seen,'编号缺失或重复')
                 seen.add(mid)
                 items=[json.loads(x[0]) for x in db.execute('select body from evidence where mid=? order by id',(mid,))]
-                m,doc=observe(r,cut,past[mid],items,config,status=='离线')
+                m,doc=observe(r,cut,past[mid],items,config,status=='离线',detail=details_map.get(mid))
                 if hdb.HISTORY_DB.exists():
                     fusion.enrich_match_with_fusion(m,r.get('leagueId') or 0,cut.date().isoformat(),config)
                     doc['fusion']=m.get('fusion')

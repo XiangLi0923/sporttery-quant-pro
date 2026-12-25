@@ -21,6 +21,7 @@ const path=require('node:path');
   assert.ok(dayOpts.length>=1,'expected at least one sales day');
   assert.equal(await p.locator('#day').inputValue(),dayOpts[0]);
   const dailyText=await p.innerText('#daily');
+  assert.doesNotMatch(await p.innerText('body'),/undefined|NaN/);
   assert.doesNotMatch(dailyText,/undefined|NaN/);
   assert.match(dailyText,/五年库|五年同赔/);
   if(dayOpts.length>=2){
@@ -50,7 +51,10 @@ const path=require('node:path');
   if(await demo.count()){
    await demo.click();
    const detTxt=await p.innerText('#detail');
+   assert.doesNotMatch(detTxt,/undefined|NaN/);
    assert.match(detTxt,/阿劳霍/);
+   assert.match(detTxt,/体彩官方五维基本面/);
+   assert.match(detTxt,/官方积分排名|近10场场均进\/失球/);
    assert.match(detTxt,/体彩五年历史同赔同构参考/);
    assert.match(detTxt,/本场动态权重分配/);
   }

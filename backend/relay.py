@@ -16,14 +16,15 @@ import requests
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
-from . import observatory as obs, history_db as hist
+from . import observatory as obs, history_db as hist, enrichment
 from research.collect import ROOT, TZ, now
 from research.protocol import KEYS
 
 KEY = ROOT / 'data' / 'relay.key'
 DEST = 'https://sporttery-quant-pro.onrender.com/api/research-sync'
 VERIFY = 'SQ_RELAY_VERIFY'
-TTL = 360
+LIVE_TTL = 900
+TTL = 64800
 INTERVAL = 240
 LOG = logging.getLogger('research-sync')
 STATE = {}
@@ -161,6 +162,8 @@ def accept(kind,headers,blob):
                 raise ValueError('同一时刻内容冲突')
             if not previous or previous[0]!=at:
                 db.execute('insert into feeds(at,body) values(?,?)',(at,body))
+            if isinstance(item.get('details'),dict):
+                enrichment.store_relayed_details(db,item['details'],at)
         db.execute('INSERT OR REPLACE INTO sync_watermark VALUES(?,?,?,?)',(kind,seq,now(),digest))
         history=db.execute("select digest from sync_watermark where kind='history'").fetchone()
         last=db.execute('select at from feeds order by id desc limit 1').fetchone()
@@ -189,10 +192,14 @@ def publish():
             if remote.get('digest')!=digest:
                 raise ValueError('历史库未确认')
     with obs.LOCK,closing(obs.connect()) as db,db:
-        at,value,status=obs.fetch(db,obs.SportteryClient(),False)
+        c_live=obs.SportteryClient()
+        at,value,status=obs.fetch(db,c_live,False)
+        cal_clean=calendar(value)
+        mids=[int(m['matchId']) for m in obs.listed(cal_clean)]
+        details=enrichment.load_or_fetch_details(db,c_live,mids,allow_network=(status!='离线')) if status!='离线' else {}
     if status=='离线':
         raise ValueError('官方赛程暂不可用')
-    ack=post(private,'calendar',encode(dict(at=at,value=calendar(value))))
+    ack=post(private,'calendar',encode(dict(at=at,value=cal_clean,details={str(k):v for k,v in details.items()})))
     if ack.get('captured')!=at:
         raise ValueError('赛程未确认')
     return dict(ok=True,at=at,count=len(obs.listed(value)),history=ack['archive']['completed_with_had'],

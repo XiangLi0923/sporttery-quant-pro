@@ -75,8 +75,8 @@ def attach(data,now=None):
     meta=data['meta']
     stamp=meta['last_update_time']
     at=datetime.fromisoformat(stamp) if stamp else now
-    synced=meta['status']=='本机同步'
-    fresh=bool(stamp) and meta['status'] in ('在线','缓存','本机同步') and 0<=(now-at).total_seconds()<=(meta['ttl'] if synced else 90)
+    synced=meta['status'] in ('本机同步','云端快照')
+    fresh=bool(stamp) and meta['status'] in ('在线','缓存','本机同步','云端快照') and 0<=(now-at).total_seconds()<=(meta['ttl'] if synced else 90)
     if synced and not meta.get('archive_5y',{}).get('available'):
         fresh=False
         meta['reason']=meta.get('reason') or '历史库未就绪，暂不判断'

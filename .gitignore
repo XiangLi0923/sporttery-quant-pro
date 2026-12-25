@@ -27,12 +27,17 @@ study-20261225/*.questions.json
 study-20261225/*.answers.json
 study-20261225/prior.json
 study-20261225/saturday-*.json
+study-20261225/dqd-*/
+study-20261225/ticket-blind-*/
 
 # Intermediate Timestamped Screenshots & Temp Files
 reports/desktop-*.png
 reports/mobile-*.png
+reports/relay-*.png
+reports/sync-*.png
 reports/*.csv
 research/tmp*/
+research/dqd_*.py
 
 # Editor / OS
 .idea/

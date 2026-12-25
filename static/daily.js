@@ -95,11 +95,15 @@ function renderDaily(focus=false){
     const cohStr=so?.cohorts?.structure;
     const weightTxt=ew?`动态权重：市场 ${pct(ew.market,0)} · 同赔 ${pct(ew.same_odds,0)} · 战力 ${pct(ew.strength_5y,0)} · 多池 ${pct(ew.aux_surface,0)}`:"";
     const sameTxt=(so?.available && cohAll?.n)?`五年同赔 ${cohAll.n} 场${cohStr?.n?`（同让球单关 ${cohStr.n} 场）`:""}：${outcomes[x.index]}打出 ${pct(cohAll.rates[x.index])}${cohAll.ci95?.[x.index]?` [${cohAll.ci95[x.index].map(v=>pct(v,0)).join("–")}]`:""}`:"五年同赔样本不足，已收缩回市场基准";
+    const rkTxt=(m.home_rank||m.away_rank)?`（排名 #${m.home_rank||"—"} vs #${m.away_rank||"—"}）`:"";
+    const fd=m.fundamentals||{}, g10=fd.goals_10||{}, inj=fd.injuries||{home:[],away:[],total:0};
+    const formTxt=g10.available?`近10场进失：主 ${g10.home_gf}/${g10.home_ga} · 客 ${g10.away_gf}/${g10.away_ga}　|　官方伤停：主 ${(inj.home||[]).length} / 客 ${(inj.away||[]).length} 人`:"";
     main=`<div class="daily-grid">
       <div><div class="eyebrow">${esc(m.match_num)}　/　${esc(m.league)}　/　${esc(ts(r.scheduled).slice(5,16))} 开赛</div>
       <h2>${esc(team)} <span>${pct(x.p)}</span></h2>
-      <p>${esc(m.home_team)} vs ${esc(m.away_team)}　·　五年融合 ${outcomes[x.index]}</p>
-      <button class="daily-link" data-focus="${x.id}">查看同赔与权重依据 ↓</button></div>
+      <p>${esc(m.home_team)} vs ${esc(m.away_team)}${esc(rkTxt)}　·　五年融合 ${outcomes[x.index]}</p>
+      ${formTxt?`<p class="muted small">${esc(formTxt)}</p>`:""}
+      <button class="daily-link" data-focus="${x.id}">查看五维基本面、同赔与权重依据 ↓</button></div>
       <div><b>多源融合与同赔实证</b><p>${esc(sameTxt)}</p>
       <p class="muted">${esc(weightTxt)}</p>
       <p class="muted">市场去水 ${pct(x.base)} · ${esc(check)}</p></div>
