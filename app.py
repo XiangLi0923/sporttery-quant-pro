@@ -1,10 +1,10 @@
-import os, csv, hmac, time, threading, webbrowser, re
+import os, csv, hmac, time, threading, webbrowser, re, zlib
 from contextlib import closing
 from pathlib import Path
 from flask import Flask, Response, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
-from backend import database as db, observatory as obs, personal, daily, history_db as hdb
+from backend import database as db, observatory as obs, personal, daily, relay, history_db as hdb
 from backend.backtester import settle_pending_tickets
 from backend.optimizer import evaluate_ticket, PASS_TYPE_MAP
 from backend.sporttery_client import SportteryClient
@@ -57,6 +57,9 @@ def guard():
     _=request.host
     if request.path=="/healthz":
         return None
+    if request.endpoint=="sync_ingest" and request.method=="POST":
+        # Authentication is performed on the raw signed bytes before decoding.
+        return None
     pwd=os.environ.get("APP_PASSWORD","").strip()
     if pwd:
         auth=request.authorization
@@ -67,6 +70,9 @@ def guard():
         return jsonify(ok=False,error="云端未配置 APP_PASSWORD，已禁止敏感读写"),403
     if request.headers.get("Sec-Fetch-Site")=="cross-site" or request.headers.get("Origin",request.host_url[:-1])!=request.host_url[:-1]:
         return jsonify(ok=False,error="仅限同源操作"),403
+    if relay.receiver() and (request.path.startswith("/api/personal") or
+                             (request.method=="POST" and request.path!="/api/ticket/evaluate")):
+        return jsonify(ok=False,error="云端为研究只读模式，记账、录入与设置请用本机"),403
     if request.method=="POST" and not request.is_json:
         return jsonify(ok=False,error="请使用页面表单"),415
 
@@ -85,6 +91,23 @@ def error(e):
 
 @app.get("/")
 def index():return send_from_directory(app.static_folder,"index.html")
+
+@app.post("/api/research-sync/<kind>")
+def sync_ingest(kind):
+    try:
+        receipt=relay.accept(kind,request.headers,request.get_data(cache=False))
+    except PermissionError:
+        return jsonify(ok=False,error="拒绝未授权或过期同步"),403
+    except (ValueError,KeyError,TypeError,IndexError,OverflowError,zlib.error):
+        return jsonify(ok=False,error="快照校验失败"),422
+    if kind=="calendar":
+        # Exercise the same filter, odds reconstruction and fusion as the page.
+        # This is not a user visit or a manually locked prediction.
+        data=obs.dashboard(client,config(),timer=True)
+        receipt.update(usable=len(data["matches"]),excluded=len(data["meta"]["problems"]),
+                       fused=sum(bool(m.get("fusion")) for m in data["matches"]),
+                       status=data["meta"]["status"])
+    return jsonify(receipt)
 
 @app.get("/api/dashboard")
 def dashboard():
@@ -237,11 +260,11 @@ def _background_entry():
     time.sleep(3)
     try:
         summary=hdb.get_archive_summary()
-        if summary.get("completed_with_had",0)<5000:
+        if not relay.receiver() and summary.get("completed_with_had",0)<5000:
             app.logger.info("Bootstrapping 5-year Sporttery football archive in background...")
             hdb.sync_five_years(progress=True)
     except Exception as exc:
-        app.logger.warning("5-year bootstrap warning: %s",type(exc).__name__)
+        app.logger.warning("5-year bootstrap warning: %s",obs.failure(exc))
     obs.scheduler(config)
 
 def start_background_workers():
@@ -250,6 +273,8 @@ def start_background_workers():
         if _WORKER_STARTED:return
         _WORKER_STARTED=True
     threading.Thread(target=_background_entry,daemon=True).start()
+    if relay.sender():
+        threading.Thread(target=relay.run,daemon=True).start()
 
 if os.environ.get("RENDER")=="true" or os.environ.get("SQ_AUTO_WORKER")=="1":
     start_background_workers()

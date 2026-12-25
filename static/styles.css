@@ -471,3 +471,8 @@ summary,a{color:#99c8ff;cursor:pointer}
 .weight-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--muted)}
 .weight-legend span{display:inline-flex;align-items:center;gap:5px}
 .weight-legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+#syncNotice{margin:0 0 16px;line-height:1.7;font-size:13px;overflow-wrap:anywhere}
+.sync-ok{padding:10px 16px;border-radius:8px;background:#122d32;color:#9fe9d8;border:1px solid #26545b}
+.research-cloud :is([data-tab="personal"],[data-tab="ledger"],#tag,#tag+p,#review,#btnSaveTicket,#btnSettleTickets,#btnSaveConfig){display:none}
+.research-cloud #tab-settings input:disabled{opacity:.7}

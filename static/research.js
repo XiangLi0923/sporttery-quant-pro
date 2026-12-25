@@ -11,7 +11,28 @@ function table(head,rows){
 }
 let selected=null;
 function showDashboard({meta:m,matches}){
- $("lastUpdateText").textContent=m.status+" · 采集 "+ts(m.last_update_time);
+ const notice=$("syncNotice");
+ const error=m.reason||"";
+ const paired=m.sync;
+ const cloud=m.relay;
+ document.body.classList.toggle("research-cloud",!!cloud);
+ const when=m.last_update_time?ts(m.last_update_time):"";
+ $("lastUpdateText").textContent=m.status+(when?" · 最近成功采集 "+when:" · 尚无成功采集");
+ let msg=error;
+ if(cloud){
+   msg+=(msg?"。":"")+(m.status==="离线"?"请在已配对电脑打开 start.bat 并保持运行，网页会自动复查。":
+      "已同步 "+matches.length+" 场 · 历史有效样本 "+(m.archive_5y?.completed_with_had||0).toLocaleString("zh-CN")+" 场 · 每 4 分钟更新");
+   msg+="　云端仅供研究，记录为临时缓存。记账、补录和长期留档请用本机。";
+ }else if(paired){
+   msg+=(msg?"。":"")+(paired.ok?"已同步到云端 · "+ts(paired.at)+" · "+paired.usable+" 场可用，"+paired.fused+" 场已结合历史库":"云端同步未成功 · "+paired.reason+"，将自动重试。本机可独立使用。");
+ }
+ notice.textContent=msg;
+ notice.hidden=!msg;
+ notice.className=error||paired?.ok===false?"warn":"sync-ok";
+ if(cloud){
+   document.querySelectorAll('#tab-settings input, #tab-settings select').forEach(el=>el.disabled=true);
+ }
+
  $("lastUpdateText").className=m.status==="离线"?"warn":"muted";
  const ar5=m.archive_5y;
  const arKpi=ar5?.completed_with_had?kpi("五年体彩历史库",ar5.completed_with_had+" 场",(ar5.min_date||"")+" 至 "+(ar5.max_date||"")+" · "+ar5.leagues+" 联赛"):kpi("超过 24 小时未变",matches.filter(x=>x.review.age>1440).length,"以胜平负最后更新时间为准");
@@ -87,6 +108,11 @@ function fixtures(){
  <label>摘要<input name="summary" required></label><button class="btn btn-primary">登记证据</button></form>
  <p class="muted">A 为官方一手，B 为权威二手，C 只作线索。转载请填同一原始发布者。证据不直接调整概率。</p></details>
  <div class="source">体彩官方 A 级 · getMatchCalculatorV1 · 胜平负更新 ${ts(r.latest)}<br>输入截点 ${ts(t.last_update_time)} · ${esc(t.version)} · 未恢复完整初盘、实时排名及临停历史</div>`;
+ if(t.relay){
+   $("injuries").hidden=true;
+   $("evidence").closest("details").hidden=true;
+   return;
+ }
  $("injuries").onclick=async e=>{const btn=e.target;btn.disabled=true;try{const r=await post("/api/match/"+selected+"/injuries",{});toast(r.message);await loadDashboard(true)}finally{btn.disabled=false}};
  $("evidence").onsubmit=async e=>{e.preventDefault();const d=dataOf(e.target);d.published+=(d.published.length===16?":00":"")+"+08:00";await post("/api/match/"+selected+"/evidence",d);toast("已登记，正在刷新");await loadDashboard(true)};
 }

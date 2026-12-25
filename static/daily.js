@@ -51,7 +51,7 @@ function dailyStats({stats:s,evaluation:e,fusion_spec:fs,archive_5y:ar}){
     <p class="muted">按首次在线查看的销售日记录，之后改判不会替换原判。只比较双方都已取得有效赛果的日期。未作判断的日子仍计入总天数。</p>
     ${table(["规则","出判断天数","待核对","命中","同日市场命中","完全相同"],[line("五年融合主判断",s.main),line("历史战力同向复核",s.shadow)])}
     ${fusionBlock}
-    <h3>历史试算 · 不计入首次判断</h3>${history}
+    <h3>旧版历史试算 · 不计入首次判断</h3>${history}
     <p class="muted">每天最多一场，市场也只取当天可用场次里概率最高的一项。历史战力复核在实时模式优先采用五年因果战力模型同向校验。价格保本线单列，不给仓位建议。</p>`;
 }
 
@@ -63,6 +63,11 @@ function renderDaily(focus=false){
   if(focus){
     selected=group?.pick?.id||null;
     fixtures();
+  }
+  if(dash.meta.status==="离线" || dash.meta.reason){
+    const hasRows=dash.matches.length>0;
+    board.textContent=dash.meta.status==="离线"?(hasRows?"仅可查看上次赛程，已暂停判断和模拟。":"尚未取得有效赛程，暂不判断。"):dash.meta.reason;
+    return;
   }
   if(!group){
     board.textContent=!dash.decision?"无法核对判断记录，暂停筛选。":day||!dash.matches.length?"暂无可用场次，不作判断。":"请选择一个销售日查看主判断。";
@@ -115,7 +120,7 @@ function renderDaily(focus=false){
     <p>只比较本销售日可用胜平负。先排除过期、停售、证据冲突和赔率超过 24 小时未更新的场次。采用五年多源融合概率（市场去水 + 五年体彩同赔核密度收缩 + 五年因果战力 Elo/泊松 + 盘口多池动量）：要求首位至少 55%、领先次位至少 15 个百分点，且与市场方向一致。</p>
     <p>五年历史库严格按赛前日期截断，样本稀缺时权重自动退回市场锚定，避免小样本“100%”误导。价格保本线单列，不提供下单或仓位建议。</p>
     ${skipped.map(y=>{const m=state.matchesMap[y.id];return `<button class="skip" data-focus="${y.id}"><span>${esc(m?m.match_num+"　"+m.home_team+" vs "+m.away_team:"ID "+y.id)}</span><span>${esc(y.reason)}</span></button>`}).join("")}</details>
-    <button class="daily-link" id="seeTrack">${valid?`验证集命中 ${valid.hits}/${valid.n} · 同日市场 ${valid.market}/${valid.n} · `:""}查看权重与跟踪 →</button></div>`;
+    <button class="daily-link" id="seeTrack">${valid?`旧版验证集命中 ${valid.hits}/${valid.n} · 同日市场 ${valid.market}/${valid.n} · `:""}查看权重与跟踪 →</button></div>`;
 }
 $("daily").onclick=e=>{
   if(e.target.closest("#seeTrack")){document.querySelector('[data-tab="backtest"]').click();$("futureStats").scrollIntoView();return}

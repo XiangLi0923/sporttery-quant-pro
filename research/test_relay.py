@@ -1,0 +1,106 @@
+"""Authenticated ingestion, recovery and read-only failure paths with isolated databases."""
+import base64
+from contextlib import closing
+from datetime import datetime, timedelta
+from pathlib import Path
+from unittest.mock import patch
+import os
+import tempfile
+import unittest
+
+import app
+from backend import relay as r, observatory as obs, history_db as hist
+from research.collect import ROOT,TZ,now
+from research.test_workbench import _synthetic_fixture
+
+
+class Relay(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory(dir=ROOT/'research')
+        self.addCleanup(tmp.cleanup)
+        self.root=Path(tmp.name)
+        for module,name,path in [(obs,'DB','obs'),(hist,'HISTORY_DB','archive'),(r,'KEY','sender')]:
+            self.enterContext(patch.object(module,name,self.root/path))
+        self.enterContext(patch.dict(os.environ,{'RENDER':'true','APP_PASSWORD':'test',r.VERIFY:r.pair()}))
+        self.key=r.Ed25519PrivateKey.from_private_bytes(r.KEY.read_bytes())
+        self.client=app.app.test_client()
+        self.auth={'Authorization':'Basic '+base64.b64encode(b'local:test').decode()}
+        self.m=_synthetic_fixture()
+        self.m['matchDate']=self.m['businessDate']=(datetime.now(TZ).date()+timedelta(days=1)).isoformat()
+        for pool in r.KEYS:
+            self.m[pool].update(updateDate=now()[:10],updateTime=now()[11:19])
+        self.value={'matchInfoList':[{'subMatchList':[self.m]}]}
+
+    def send(self,kind,blob,headers=None):
+        return self.client.post('/api/research-sync/'+kind,data=blob,
+                                headers=headers or r.signed(self.key,kind,blob))
+
+    def page(self):
+        resp=self.client.get('/api/dashboard?refresh=1',headers=self.auth)
+        self.assertEqual(resp.status_code,200)
+        return resp.json
+
+    def test_auth_and_replay(self):
+        self.assertEqual(self.send('check',b'',self.auth).status_code,403)
+        h=r.signed(self.key,'check',b'')
+        self.assertEqual(self.send('check',b'x',h).status_code,403)
+        self.assertEqual(self.send('history',b'',h).status_code,403)
+        self.assertEqual(self.send('check',b'',h).status_code,200)
+        self.assertEqual(self.send('check',b'',h).status_code,403)
+        with patch('time.time_ns',return_value=1000000000000000000):
+            old=r.signed(self.key,'check',b'')
+        self.assertEqual(self.send('check',b'',old).status_code,403)
+        self.assertEqual(self.client.get('/api/dashboard').status_code,401)
+
+    def test_offline_is_not_capture(self):
+        d=self.page()
+        self.assertIsNone(d['meta']['last_update_time'])
+        self.assertEqual(d['matches'],[])
+        self.assertIn('等待',d['meta']['reason'])
+        self.assertEqual(d['decision']['days'],{})
+
+    def test_no_private_fields_or_cloud_ledger(self):
+        self.m.update(secret='never-send',evidence='never-send')
+        self.m['had']['note']='never-send'
+        self.m['poolList'][0]['receipt']='never-send'
+        self.assertNotIn(b'never-send',r.encode(r.calendar(self.value)))
+        self.assertEqual(self.client.get('/api/personal',headers=self.auth).status_code,403)
+        for path in ('/api/tickets','/api/config','/api/personal','/api/match/123/evidence'):
+            self.assertEqual(self.client.post(path,json={},headers=self.auth).status_code,403)
+
+    def test_stale_and_missing_archive(self):
+        stale=(datetime.now(TZ)-timedelta(minutes=10)).isoformat()
+        self.assertEqual(self.send('calendar',r.encode(dict(value=self.value,at=stale))).status_code,422)
+        self.assertEqual(self.send('calendar',r.encode(dict(value=self.value,at=now()))).status_code,200)
+        d=self.page()
+        self.assertEqual(len(d['matches']),1)
+        self.assertIsNone(d['decision']['days'][self.m['businessDate']]['pick'])
+        with closing(obs.connect()) as db,db:
+            db.execute('update feeds set at=?',(stale,))
+        self.assertEqual(self.page()['meta']['status'],'离线')
+
+    def test_empty_vs_duplicate(self):
+        self.assertEqual(self.send('calendar',r.encode(dict(value={'matchInfoList':[]},at=now()))).status_code,200)
+        self.assertIn('没有发布',self.page()['meta']['reason'])
+        self.value['matchInfoList'][0]['subMatchList'].append(self.m)
+        self.assertEqual(self.send('calendar',r.encode(dict(value=self.value,at=now()))).status_code,422)
+
+    def test_real_archive_roundtrip(self):
+        source=ROOT/'data/history_5y.sqlite3'
+        if not source.is_file():
+            self.skipTest('local history not bundled with public code')
+        digest,blob=r.export_history(source)
+        self.assertLess(len(blob),4*1024*1024)
+        for run in range(2):
+            with patch.object(hist,'HISTORY_DB',self.root/('h'+str(run))),patch.object(obs,'DB',self.root/('d'+str(run))):
+                self.assertIsNone(self.send('check',b'').json['digest'])
+                result=self.send('history',blob).json
+                self.assertEqual(result['digest'],digest)
+                self.assertGreaterEqual(result['archive']['completed_with_had'],20000)
+                self.assertEqual(self.send('history',blob).json['archive'],result['archive'])
+                resp=self.send('calendar',r.encode(dict(value=self.value,at=now())))
+                self.assertEqual(resp.json['fused'],1)
+                d=self.page()
+                self.assertEqual(d['meta']['status'],'本机同步')
+                self.assertIn('fusion',d['matches'][0])
+                self.assertEqual(self.send('history',b'not compressed').status_code,422)

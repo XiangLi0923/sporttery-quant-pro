@@ -64,7 +64,12 @@ function evBadgeHtml(ev) {
 document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   loadDashboard(false);
-  loadLedger();
+  setInterval(() => {
+    const m=state.dashboard?.meta;
+    if(!m?.relay || document.hidden || !$("tab-plans").classList.contains("active") ||
+       $("btnRefresh").disabled || state.slip.length || $("daily").querySelector("details[open]")) return;
+    if(m.status==="离线" || Date.now()-Date.parse(m.last_update_time)>240000) loadDashboard(false);
+  },30000);
 });
 
 function bindEvents() {
@@ -141,6 +146,8 @@ async function loadDashboard(forceRefresh = false) {
       state.matchesMap[m.match_id] = m;
     });
 
+    if(!state.dashboardLoaded && !data.meta.relay) loadLedger();
+    state.dashboardLoaded=true;
     showDashboard(data);
     startDaily(data);
     populateFilters();
@@ -151,6 +158,8 @@ async function loadDashboard(forceRefresh = false) {
     state.dashboard=null;state.matchesMap={};
     $("daily").textContent="无法核对最新数据，已暂停判断，请刷新赛程。";
     $("day").replaceChildren();$("futureStats").textContent="本次无法读取跟踪结果";
+    $("syncNotice").hidden=true;
+    clearTimeout(dailyTimer);
     $("fixtures").textContent="暂无可用赛程";$("detail").textContent="加载失败，旧数据已隐藏";$("matchCardsList").textContent="数据不可用";$("summary").replaceChildren();
     document.getElementById("lastUpdateText").textContent="加载失败 · "+err.message;
     toast(err.message);

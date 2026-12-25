@@ -88,8 +88,19 @@ def assess(items,cut):
     reason='证据冲突' if conflicts else '缺两条独立且及时的事实来源' if not confirmed else '事实已交叉核对，概率影响未验证'
     return dict(evidence=accepted,conflicts=conflicts,confirmed=confirmed,verdict='不作判断 · '+reason)
 
+def failure(exc):
+    code=getattr(getattr(exc,'response',None),'status_code',None)
+    return type(exc).__name__+(' HTTP '+str(code) if isinstance(code,int) else '')
+
+
 def fetch(db,client,force):
+    from . import relay
     last=db.execute('select at,body from feeds order by id desc limit 1').fetchone()
+    if relay.receiver():
+        if last:
+            age=(datetime.now(TZ)-datetime.fromisoformat(last[0])).total_seconds()
+            return last[0],json.loads(last[1]),'本机同步' if 0<=age<=relay.TTL else '离线'
+        return now(),{'matchInfoList':[],'lastUpdateTime':'','missing':True},'离线'
     if last and not force and 0<=(datetime.now(TZ)-datetime.fromisoformat(last[0])).total_seconds()<90:
         return last[0],json.loads(last[1]),'缓存'
     try:
@@ -101,12 +112,14 @@ def fetch(db,client,force):
         db.execute('insert into feeds(at,body) values(?,?)',(t,json.dumps(v,ensure_ascii=False)))
         return t,v,'在线'
     except Exception as exc:
-        db.execute('insert into errors(at,reason) values(?,?)',(now(),type(exc).__name__))
+        db.execute('insert into errors(at,reason) values(?,?)',(now(),failure(exc)))
+        import logging
+        logging.getLogger('calendar').warning('schedule unavailable %s',failure(exc))
         if last:return last[0],json.loads(last[1]),'离线'
         if (RAW/'calendar.json').exists():
             v=read(RAW/'calendar.json')
             return v['captured'],v['value'],'离线'
-        return now(),{'matchInfoList':[],'lastUpdateTime':''},'离线'
+        return now(),{'matchInfoList':[],'lastUpdateTime':'','missing':True},'离线'
 
 def listed(v):
     return [r for g in v['matchInfoList'] for r in g['subMatchList']]
@@ -177,9 +190,18 @@ def dashboard(client,config,force=False,timer=False):
                 matches.append(m)
             except (KeyError,ValueError,TypeError,IndexError) as e:
                 problems.append([mid,str(e) if isinstance(e,ValueError) else '赛程字段异常'])
+        from . import relay
+        waiting=relay.receiver() and v.get('missing',False)
+        issue=db.execute('select reason from errors order by id desc limit 1').fetchone() if status=='离线' else None
+        reason=('等待本机首次同步' if waiting else '本机快照已过期' if relay.receiver() and status=='离线'
+                else ('官方赛程读取失败 · '+(issue[0] if issue else '原因待核实')) if status=='离线'
+                else '所有场次暂不可用，请查看排除原因' if not matches and problems
+                else '数据源当前没有发布场次' if not matches else '')
         count=db.execute('select count(*) from forecasts').fetchone()[0]
         return dict(ok=True,matches=matches,config=config,daily={'plans':[]},meta=dict(total_count=len(matches),problems=problems,
-            status=status,version=VERSION,last_update_time=at,source_time=v.get('lastUpdateTime'),archived=count,
+            status=status,version=VERSION,last_update_time=None if v.get('missing') else at,
+            checked_at=now(),reason=reason,relay=relay.receiver(),sync=relay.STATE if relay.sender() else None,
+            ttl=relay.TTL if relay.receiver() else 600,source_time=v.get('lastUpdateTime'),archived=count,
             archive_5y=hdb.get_archive_summary(),
             dates=sorted({m['business_date'] for m in matches}),leagues=sorted({m['league'] for m in matches})))
 
@@ -213,12 +235,13 @@ def scheduler(config):
             if due or time.monotonic()>=next_poll:
                 dashboard(client,config(),True,True)
                 next_poll=time.monotonic()+1800
-                if not due:
+                from . import relay
+                if not due and not relay.receiver():
                     review_pending(client)
                     if hdb.HISTORY_DB.exists():
                         try:hdb.sync_recent_history(client,days=10)
                         except Exception:pass
         except Exception as exc:
-            with closing(connect()) as db,db:db.execute('insert into errors(at,reason) values(?,?)',(now(),type(exc).__name__))
+            with closing(connect()) as db,db:db.execute('insert into errors(at,reason) values(?,?)',(now(),failure(exc)))
             next_poll=time.monotonic()+600
         time.sleep(20)

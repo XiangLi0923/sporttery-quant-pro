@@ -74,8 +74,12 @@ def attach(data,now=None):
     now=now or datetime.now(TZ)
     meta=data['meta']
     stamp=meta['last_update_time']
-    at=datetime.fromisoformat(stamp)
-    fresh=meta['status'] in ('在线','缓存') and 0<=(now-at).total_seconds()<=90
+    at=datetime.fromisoformat(stamp) if stamp else now
+    synced=meta['status']=='本机同步'
+    fresh=bool(stamp) and meta['status'] in ('在线','缓存','本机同步') and 0<=(now-at).total_seconds()<=(meta['ttl'] if synced else 90)
+    if synced and not meta.get('archive_5y',{}).get('available'):
+        fresh=False
+        meta['reason']=meta.get('reason') or '历史库未就绪，暂不判断'
     groups=defaultdict(list)
     by_day={}
     with obs.LOCK,closing(obs.connect()) as db,db:
@@ -102,7 +106,7 @@ def attach(data,now=None):
                                 name=original['names'][str(call[0])] if call else [])
             if d['pick']:
                 selected=next(r for r in rows if r['id']==d['pick']['id'])
-                expires=min(at+timedelta(minutes=10),datetime.fromisoformat(selected['scheduled']),
+                expires=min(at+timedelta(seconds=meta.get('ttl',600)),datetime.fromisoformat(selected['scheduled']),
                             datetime.fromisoformat(selected['latest'])+timedelta(hours=24))
                 d['expires']=expires.isoformat()
             by_day[day]=d
