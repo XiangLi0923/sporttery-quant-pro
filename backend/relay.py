@@ -126,12 +126,15 @@ def install_history(blob):
     if len({r[0] for r in rows})!=len(rows) or sum(r[20] in (0,1,2) and r[13] is not None for r in rows)<4000:
         raise ValueError('历史样本不足或重复')
     with hist.DB_LOCK, closing(hist.connect_history()) as db,db:
-        if db.execute('select count(*) from matches_5y').fetchone()[0]>len(rows):
+        existing={r[0]:(r[1],r[2],r[3]) for r in db.execute('select match_id,outcome,had_h,ft_home from matches_5y')}
+        if len(existing)>len(rows):
             raise ValueError('拒绝回退历史库')
-        cols=','.join(COLUMNS)
-        update=','.join(k+'=excluded.'+k for k in COLUMNS[1:])
-        db.executemany('INSERT INTO matches_5y ('+cols+') VALUES ('+','.join('?'*len(COLUMNS))+
-                       ') ON CONFLICT(match_id) DO UPDATE SET '+update, rows)
+        delta=[r for r in rows if existing.get(r[0])!=(r[20],r[10],r[18])]
+        if delta:
+            cols=','.join(COLUMNS)
+            update=','.join(k+'=excluded.'+k for k in COLUMNS[1:])
+            db.executemany('INSERT INTO matches_5y ('+cols+') VALUES ('+','.join('?'*len(COLUMNS))+
+                           ') ON CONFLICT(match_id) DO UPDATE SET '+update, delta)
         if db.execute('select count(*) from matches_5y').fetchone()[0]!=len(rows):
             raise ValueError('历史编号不一致')
     hist.invalidate_memory_cache()
@@ -139,15 +142,20 @@ def install_history(blob):
 
 def accept(kind,headers,blob):
     seq=verify(kind,headers,blob)
+    with obs.LOCK,closing(obs.connect()) as db:
+        db.execute('CREATE TABLE IF NOT EXISTS sync_watermark(kind TEXT PRIMARY KEY,seq INTEGER,at TEXT,digest TEXT)')
+        old=db.execute('select seq from sync_watermark where kind=?',(kind,)).fetchone()
+        if old and seq<=old[0]:
+            raise PermissionError
+    if kind=='history':
+        install_history(blob)
     with obs.LOCK,closing(obs.connect()) as db,db:
         db.execute('CREATE TABLE IF NOT EXISTS sync_watermark(kind TEXT PRIMARY KEY,seq INTEGER,at TEXT,digest TEXT)')
         old=db.execute('select seq from sync_watermark where kind=?',(kind,)).fetchone()
         if old and seq<=old[0]:
             raise PermissionError
         digest=hashlib.sha256(blob).hexdigest()
-        if kind=='history':
-            install_history(blob)
-        elif kind=='calendar':
+        if kind=='calendar':
             item=json.loads(blob)
             at=item['at']
             dt=datetime.fromisoformat(at)

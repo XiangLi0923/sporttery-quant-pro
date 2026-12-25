@@ -396,18 +396,31 @@ def hydrate_seed_if_empty() -> Dict[str, Any]:
     whenever the container starts with empty ephemeral SQLite databases.
     """
     from . import observatory as obs, relay
+    import hashlib
 
     status = {"hydrated_5y": False, "hydrated_live": False}
+    seed_digest = None
     try:
-        if SEED_5Y.is_file() and hdb.get_archive_summary().get("completed_with_had", 0) < 5000:
-            relay.install_history(SEED_5Y.read_bytes())
-            status["hydrated_5y"] = True
+        if SEED_5Y.is_file():
+            seed_bytes = SEED_5Y.read_bytes()
+            seed_digest = hashlib.sha256(seed_bytes).hexdigest()
+            if hdb.get_archive_summary().get("completed_with_had", 0) < 5000:
+                relay.install_history(seed_bytes)
+                status["hydrated_5y"] = True
     except Exception:
         pass
 
     try:
-        if SEED_LIVE.is_file():
-            with obs.LOCK, closing(obs.connect()) as db, db:
+        with obs.LOCK, closing(obs.connect()) as db, db:
+            if seed_digest:
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS sync_watermark(kind TEXT PRIMARY KEY,seq INTEGER,at TEXT,digest TEXT)"
+                )
+                db.execute(
+                    "INSERT OR IGNORE INTO sync_watermark VALUES('history', 0, ?, ?)",
+                    (now(), seed_digest),
+                )
+            if SEED_LIVE.is_file():
                 has_feed = db.execute("SELECT 1 FROM feeds LIMIT 1").fetchone()
                 if not has_feed:
                     doc = json.loads(gzip.decompress(SEED_LIVE.read_bytes()).decode("utf8"))
