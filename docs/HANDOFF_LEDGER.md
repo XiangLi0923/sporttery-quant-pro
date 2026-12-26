@@ -218,3 +218,9 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
 - python -B -m research.night_review 首次实测 confirmed 1 due 4 archive 477。体彩两次仍无 002至004 比分，停止本轮查询，未计入正式结果。data/night-20261226/review-20261226T223942.json 为首次试跑文件，随后程序增补每日首选和周末原单核验，以下离线测试覆盖最终版本。
 - python -B -m unittest research.test_night_review research.test_workbench research.test_relay → Ran 44 tests in 5.331s, OK。三条 schedule unavailable TimeoutError 为模拟故障测试输出。python -B - 内联回放 BBC 四场输出 prior four replay OK 2/5 3/5 1/5 2/5，追加脚本首次拼接漏换行，修正后重跑，六种模拟比分各 477/477 份均能核对五玩法，未写模拟赛果。无界面改动，未跑浏览器验收。
 - 12月27日北京时间 01:10、03:40、06:40 三个一次性本机任务已回查 active。核对 001至015、016、017及总复盘。按项目规则先读账，执行 python -B -m research.night_review，输出到本机 data/night-20261226/review-时间.json。核验后另建报告，逐项说明证据、原因和待验证方向。时间对照不得替换封存主档。注意实际运行依赖本机和网络。仅模拟，不调整生产权重或发布。
+
+## [2026-12-27T01:25:59+08:00] M4.1-LIVE-DEPLOYED · 005至015阶段复盘及016临场记录
+- 01:10 任务记录显示主机离线。手动执行 app.app.test_client().get('/api/dashboard?refresh=1')，01:21:58 在线，01:22:00 新增 study-20261225/prekickoff-2043696-20261227T012200.json（adc57ae）。编号796，原档785，逐项核对54项无差异。勿替换主档。
+- python -B -m research.night_review → confirmed 1 due 15 archive 477。改用单日查询仍只返回四场且002至004为空，按两轮止损。BBC 和 ESPN 半全场逐场一致，013 的 ESPN 首次连接重置，第二次成功。data/night-20261226 下 review-20261227T012204.json、official-stage-0110.json、espn-stage-0110.json、espn-ht-0110.json、espn-013-0110.json 为本机核查依据。
+- python -B -（内联调用 evaluate 分开暂计，另从比分独立核对75项）→ 11 games, 55 picks, 18 hits; prior+current 26/75; 389 archives graded, 88 pending。python -B -m unittest research.test_night_review → Ran 4 tests in 0.603s, OK。无产品或界面变化。
+- 新增 reports/阶段复盘-2026-12-27-0122.md，增补 project_state.json、工作日志.md 与本账。03:40 和 06:40 任务回查 active，但依赖本机在线。下轮检查体彩有无补全，缺失则单列媒体暂计，保留阶段原件。优先关注高风险组、平局与总进球偏差，未调生产权重。

@@ -32,6 +32,18 @@
     "total": 15
   },
   "night_review_20261226": {
+    "stage_0122": {
+      "report": "reports/阶段复盘-2026-12-27-0122.md",
+      "basis": "BBC Sport + ESPN, pending Sporttery for 002-015",
+      "fixtures": "005-015",
+      "provisional_hits": {"HAD": 2, "HHAD": 9, "TTG": 4, "CRS": 1, "HAFU": 2},
+      "provisional_total": [18, 55],
+      "hull_observation": "study-20261225/prekickoff-2043696-20261227T012200.json",
+      "observation_commit": "adc57ae",
+      "forecast_id": 796,
+      "main_forecast_id": 785,
+      "scheduled_attempt": "offline, captured manually at 01:22 +08:00"
+    },
     "status": "LOCKED_AWAITING_RESULTS",
     "baseline_commit": "884ce6a",
     "lock": "study-20261225/night-20261226.locked.json",
