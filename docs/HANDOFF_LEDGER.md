@@ -28,3 +28,25 @@
 - **留给下一环的前置条件与待办**：
   1. **等待负责人拍板审批**（遵守《工作规范.md》第 6 条）：请负责人确认 `工作规范.md` 与 `project_state.json` 中的 `v4.0` 升级优先级（`P0-1 主力伤停去重加权`、`P0-2 让平/BTTS 比分结构建模`、`P0-3 豪门暗雷预警与风格化博弈方案`、`P1-1 云端独立采集`）。
   2. 获得批准后：第一步由 **Antigravity** 先做 GitHub 开源同类足球伤停/比分结构项目对标并冻结 `docs/SPEC_V4_0.md` 数学契约与回测准入门槛，完成干净 Git 提交后交由 **Codex** 执行工程实现与五年库/样本外回测验证。
+
+---
+
+## [2026-12-26 14:38 +08:00] 节点 `M4-SPEC-FREEZE` · 开源对标、五年库实证预验证与 `SPEC_V4_0` 契约冻结（交接 Codex）
+- **执行方**：Antigravity (Gemini)
+- **交接对象**：Codex（主程开发 / 回测跑批 / 自动化测试）
+- **负责人审批指令**：已获负责人明确批准（`gogogo` / `go on`）生效《工作规范.md》并全面启动 `v4.0`（`P0-1 -> P0-2 -> P0-3` + `P1-1`）。
+- **本次新建/改动文件**：
+  - 更新 `THIRD_PARTY_NOTICES.md`（补充 MIT 许可 `martineastwood/penaltyblog`、`omerzzeybek9/Match-Result-Prediction` 与 Karlis & Ntzoufras 2003 二元泊松对标说明，明确标注规避 GPL-3.0 的 R 包 `opisthokonta/goalmodel`）
+  - 新建冻结契约 `docs/SPEC_V4_0.md`（完整定义 `P0-1` 真主力伤停去重与首发率折损公式、`P0-2` 混合去水 + 五年同赔同让球线 `HHAD` 收缩 + 二元泊松 $\lambda_3$ 比分结构校准、`P0-3` 豪门五维暗雷雷达与三档实战风格化组合、极简去噪 UI 契约及 `P1-1` 两轮熔断无窗口自动同步方案）
+  - 更新 `project_state.json` 与 `docs/HANDOFF_LEDGER.md`
+- **实测命令与真实输出（只读实证预验证，未污染任何生产代码与封存集）**：
+  1. 五年库 `20,194` 场（`< 2026-11-23`）扫描：确认半场比分 `ht_home/ht_away` 覆盖率 **100.0%**；主让一球（`-1`, `n=12,655`）实证 `让平` 率 **24.9%**、`BTTS` **53.8%**；重热主胜 `<=1.55`（`n=5,019`）市场去水隐含胜率 **71.4%** 但实证胜率仅 **66.5%**（大热高估 4.9%）。
+  2. 当日 `27` 场 `213` 条官方伤停扫描：确认同名伤+停重复 `1` 条，`0首发且出场<=2` 长期老伤号 **`54` 条（占 25.4% 噪音）**；精准识别出 3 名主力一门缺阵（布伦特凯莱赫 `16/16`、德比郡 Zetterström `18/18`、布莱克本 Tóth `12/12`）及布莱克本 `-5.00`、谢菲联 `+2.33`、埃弗顿 `+2.23`、维拉 `+2.00` 等显著主力伤停差。
+  3. `DEV`（200场）与样本外 `VALID`（77场）11点 `HHAD` 离线预验证：
+     - `DEV`: `PowerMkt=0.64420` / `Old50=0.64335` → **`V4_HHAD=0.64072`（较 PowerMkt `-0.00348`）**；
+     - `VALID`（样本外）: `PowerMkt=0.64562` / `Old50=0.64531` → **`V4_HHAD=0.64113`（较 PowerMkt `-0.00449`，较 Old50 `-0.00418`）**，`让平` 预测均值从 `22.07%` 提升至 `23.49%`（向实证 `25.97%` 显著收敛）。
+- **留给下一棒（Codex）的执行清单与硬约束**：
+  1. 开工前先读 `工作规范.md`、`AGENTS.md`、`project_state.json` 与 `docs/SPEC_V4_0.md`。
+  2. 严格按 `docs/SPEC_V4_0.md` 第五节 Step 1 ~ Step 4 实现 `backend/injury_impact.py`、`backend/cloud_cron_sync.py`，升级 `enrichment.py`、`relay.py`、`history_db.py`、`quant_engine.py`、`fusion.py`、`daily.py` 与 `static/{daily,research,styles}.{js,css}`。
+  3. 严禁触碰 `study-20261225/*.locked.json` 等封存文件及 `weekend-benchmark-20261226T1228.json`；输出 `reports/v4_hhad_validation.json` 验证 `DEV/VALID` 指标达标。
+  4. 跑通全套单元测试 + `ui_ledger` + `browser.cjs`（390px 零溢出），完成干净本地 Git 提交并更新本账本后，**交回 Antigravity 执行红队审查并报负责人批准后再 `git push` 上线 Render**。

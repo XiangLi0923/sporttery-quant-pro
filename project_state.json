@@ -29,10 +29,12 @@
     }
   ],
   "active_milestone": {
-    "id": "M4-GOVERNANCE-AND-SPEC",
-    "title": "确立双智能体工作规范与 v4.0 实战化算法升级契约冻结",
-    "status": "AWAITING_OWNER_APPROVAL",
-    "owner_action_needed": "审阅本地《工作规范.md》及 v4.0 四项实战痛点升级优先级（P0-1 ~ P0-3, P1-1），确认后由 Antigravity 冻结 SPEC_V4.0 契约并交接 Codex 开发回测"
+    "id": "M4-CODEX-IMPLEMENTATION",
+    "title": "按已冻结契约 docs/SPEC_V4_0.md 执行 v4.0 工程开发、五年库样本外回测与自动化验收",
+    "spec_file": "docs/SPEC_V4_0.md",
+    "status": "SPEC_FROZEN_READY_FOR_CODEX",
+    "assigned_to": "Codex (Lead Engineer)",
+    "red_team_reviewer": "Antigravity (Gemini)"
   },
   "roadmap_v4_backlog": [
     {
@@ -61,9 +63,9 @@
     }
   ],
   "last_handoff": {
-    "timestamp": "2026-12-26T12:38:00+08:00",
+    "timestamp": "2026-12-26T14:38:00+08:00",
     "from_agent": "Antigravity (Gemini)",
-    "to_agent": "Owner Review -> Antigravity Spec Freeze -> Codex Implementation",
-    "summary": "已同步午间 26 场最新盘口至本机与 Render，锁定负责人周末 5串1 赛前黑盒对照档，并建立本地《工作规范.md》、《AGENTS.md》、《project_state.json》、《THIRD_PARTY_NOTICES.md》与《docs/HANDOFF_LEDGER.md》，等待负责人确认规范与 v4.0 P0 优先级。"
+    "to_agent": "Codex",
+    "summary": "负责人已批准启动 v4.0（gogogo）。Antigravity 已完成开源合规对标（更新 THIRD_PARTY_NOTICES.md，规避 GPL-3.0 的 goalmodel，借鉴 MIT penaltyblog 二元泊松与首发率折损思想）、完成 20,194 场五年库与 DEV/VALID 实证预验证（证实 HHAD 让平被旧 Power 去水低估 4~5%，新公式在 VALID 样本外将 HHAD Brier 降低 0.00449，且今日伤停含 25.4% 零首发噪音），并正式冻结 docs/SPEC_V4_0.md。工作区已干净提交，请 Codex 严格按 docs/SPEC_V4_0.md 第五节 DoD 清单执行编码与回测，完成后交回 Antigravity 红队验收（未获负责人批准前勿执行 git push）。"
   }
 }
