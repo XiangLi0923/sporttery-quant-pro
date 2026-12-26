@@ -17,25 +17,25 @@
     "archive_5y_total": 21651,
     "archive_5y_completed_had": 20515,
     "leagues_covered": 77,
-    "last_midday_sync": "2026-12-26T15:34:02+08:00",
-    "active_matches_synced": 27
+    "last_midday_sync": "2026-12-26T19:35:34+08:00",
+    "active_matches_synced": 25
   },
   "active_benchmarks": [
     {
       "id": "WB-20261226-1228",
       "path": "study-20261225/weekend-benchmark-20261226T1228.json",
-      "description": "本周末赛前黑盒实盘对照：负责人 12:01 5串1 实单（周六007让负 / 周日006负 / 周六001让平 / 周六016平 / 周六002主胜） vs 模型 v3.0 预测快照",
+      "description": "本周末赛前黑盒实盘对照：负责人 12:01 5串1 实单（周六007让负 / 周日006负 / 周六001让平[已开4:2让胜] / 周六016平 / 周六002主胜） vs 模型赛前预测快照",
       "status": "LOCKED_PRE_KICKOFF",
       "first_kickoff": "2026-12-26T16:40:00+08:00",
       "review_due": "2026-12-28T06:00:00+08:00"
     }
   ],
   "active_milestone": {
-    "id": "M4.1-CODEX-SIMPLE-UI",
+    "id": "M4.1-RED-TEAM-PASSED",
     "title": "v4.1.0 前台极简大白话结论（精选推荐 + 热门避雷 + 全五玩法一表通）与后台统一收纳重构",
     "spec_file": "docs/SPEC_V4_1_SIMPLE_UI.md",
-    "status": "LOCAL_VERIFIED_PENDING_RED_TEAM",
-    "assigned_to": "Antigravity (Gemini)",
+    "status": "RED_TEAM_PASSED_AWAITING_PUSH_APPROVAL",
+    "assigned_to": "Human Project Lead (Approval Gate for Render Push)",
     "red_team_reviewer": "Antigravity (Gemini)",
     "push_approved": false,
     "implementation_commit": "cd72af7"
@@ -69,28 +69,13 @@
       "id": "P0-UI-V4.1",
       "priority": "P0",
       "title": "前台极简去黑话（本日推荐 + 热门避雷 + 全五玩法推测速览）与『数据与后台』统一收纳",
-      "status": "LOCAL_VERIFIED_PENDING_RED_TEAM"
+      "status": "RED_TEAM_PASSED_AWAITING_PUSH_APPROVAL"
     }
   ],
   "last_handoff": {
-    "timestamp": "2026-12-26T19:37:27+08:00",
-    "from_agent": "Codex",
-    "to_agent": "Antigravity (Gemini)",
-    "summary": "本地 v4.1.0（工程 cd72af7）完成三入口、首页精选与避雷、五玩法速览、后台五页及云端只读保护。未改后端或封存数据。请独立复核后报负责人，未获批准禁止推送或部署。",
-    "files": [
-      "static/{index.html,app.js,research.js,daily.js,styles.css,sw.js}",
-      "research/{ledger.cjs,browser.cjs}",
-      "reports/v41-*.png",
-      "project_state.json",
-      "docs/HANDOFF_LEDGER.md",
-      "工作日志.md"
-    ],
-    "checks": {
-      "python -W default -B -m unittest research.test_workbench research.test_relay": "40 OK, 0 warnings",
-      "python -B -m research.ui_ledger": "6 entries, balance 92.83, reimport +0, simulation empty",
-      "node research/browser.cjs": "25 five-pool matches, 4 traps, 17 draw alerts, 3x4, 0 jargon hits, 14/14 widths, errors []",
-      "SHA-256": "19/19 unchanged"
-    },
-    "limits": "本地 Edge 两种视口、云端只读模拟。未实测真机或生产部署。旧有回测缺口保持原状。"
+    "timestamp": "2026-12-26T19:44:00+08:00",
+    "from_agent": "Antigravity (Gemini)",
+    "to_agent": "Human Project Lead (Approval Gate)",
+    "summary": "Antigravity 完成对 Codex v4.1.0（cd72af7 / 0583020）的独立红队审查，结论 PASS：① git diff 确认 backend/ 与 study-20261225/ 零改动，19/19 受保护文件 SHA-256 指纹未变；② 独立复跑 40 项 Python 单元测试 OK（0 警告）、ui_ledger 实账隔离测试通过（6 笔余额 92.83）；③ 在本机真实 5058 服务上独立复跑 browser.cjs：3 顶栏导航、首页 0 黑话命中、25 场在售全五玩法速览、4 张热门避雷卡、17 处防让平金标、3串1/3串4 载入、跨日穿透至『🗄️ 数据与后台』、云端 fail-closed 默认只读保护，以及 1366×900 与 390×844 共 14 项视图宽度全部零溢出、errors []。本机 http://127.0.0.1:5058/ 已实时生效 v4.1.0，等待负责人批准后推送至 GitHub 与 Render。"
   }
 }
