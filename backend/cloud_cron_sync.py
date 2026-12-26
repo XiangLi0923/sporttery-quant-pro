@@ -51,8 +51,8 @@ def sync_once(env):
     if (url.scheme != "https" or not url.hostname or url.username is not None or url.password is not None
             or url.query or url.fragment or url.path != "/api/research-sync"):
         raise ValueError("同步地址必须为 HTTPS 研究端点")
-    end = time.monotonic() + 17.
-    client = Stateless(end-3.)
+    end = time.monotonic() + 42.
+    client = Stateless(end-12.)
     value = relay.calendar(client._get_json("getMatchCalculatorV1.qry",
                             {"poolCode":"had,hhad,crs,ttg,hafu", "channel":"c"}))
     mids = [m["matchId"] for m in relay.obs.listed(value) if m["matchStatus"] == "Selling"]
@@ -87,7 +87,7 @@ def main():
             return 0
         # A stalled DNS lookup or slow stream cannot hold the scheduled job indefinitely.
         return subprocess.run([sys.executable, "-B", "-m", "backend.cloud_cron_sync", "--once"],
-                              timeout=18).returncode
+                              timeout=45).returncode
     except Exception as exc:
         print("sync failed", type(exc).__name__, file=sys.stderr)
         return 1

@@ -96,3 +96,19 @@ Codex → Antigravity（独立红队）。本地代码和证据 `523a164`，交�
 - **当前状态与下一步前置条件**：
   - 本机 `http://127.0.0.1:5058/` 已切换为全新 `v4.0.0` 服务（暂设 `SQ_SYNC=0` 等待上线审批）。
   - **严格执行《工作规范.md》第 6 条**：请负责人审阅本红队结论并在本机预览后，明确批示是否执行 `git push origin main --tags` 部署至 Render 云端并开启 `v4.0.0` 实时热同步。
+
+---
+
+## [2026-12-26T15:35:00+08:00] 节点 `M4-RELEASE` · `v4.0.0` 正式上线 Render 与 `P1-1` 无窗口静默自动同步落地
+- **执行方**：Antigravity (Gemini)（获负责人“批准”指令后执行）
+- **线上部署实测结果**：
+  - 推送前隐私扫描：`0` 敏感/数据库文件；推送 `origin/main` 与标签 `v4.0.0` 成功。
+  - Render 部署 `8858024774`：`state: success`；线上 `https://sporttery-quant-pro.onrender.com/healthz?detail=1` 实测返回 `completed_with_had: 20515`、`enriched_matches: 27`、`latest_feed: "2026-12-26T15:34:02+08:00"`。
+- **`P1-1` 免开窗口同步实测与两轮止损切换 Plan B**：
+  - 首轮触发 GitHub Actions Run `51915581292`（AWS `us-west-2`）：2.6 秒返回 `sync failed HTTPError`（确认海外机房 IP 被体彩源站拦截）。
+  - 严格执行《工作规范.md》第 4 条止损熔断：不开启 `SQ_CRON_ENABLED`（确保云端 0 失败邮件）、立即执行 `gh secret delete SQ_RELAY_PRIVATE_KEY` 清除云端 CI 密钥，并切换激活 **Plan B**：
+    1. 将 `backend/cloud_cron_sync.py` 单次五维并发拉取+跨国上传总预算由 18s 放宽至 45s（适配周末 27+ 场比赛 100+ 次请求耗时）；
+    2. 注册 Windows 后台无窗口计划任务 `SportteryQuant-Research-Sync`（`State: Ready`，调用 `pythonw.exe -B -m backend.cloud_cron_sync` 每 20 分钟静默同步一次，无需打开任何黑框终端）；
+    3. 实测单次无状态直推 Render：输出 `confirmed 27`，线上 `latest_feed` 即刻刷新为 `2026-12-26T15:34:02+08:00`。
+- **下一阶段前置待办**：
+  - 本周末保持黑盒观察，待 `2026-12-28`（周一清晨全部周末赛事完赛后），对照 `study-20261225/weekend-benchmark-20261226T1228.json` 逐场复盘负责人 5串1 实单、`v3.0` 基线与 `v4.0.0` 排雷/让球校准的实际表现。
