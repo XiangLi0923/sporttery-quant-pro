@@ -35,7 +35,7 @@ function showDashboard({meta:m,matches}){
  const cloud=m.relay;
  document.body.classList.toggle("research-cloud",!!cloud);
  const when=m.last_update_time?ts(m.last_update_time):"";
- $("lastUpdateText").textContent=m.status+(when?" · 最近采集 "+when:" · 尚无成功采集");
+ $("lastUpdateText").textContent=when?"最近更新 "+when.slice(5,16):"尚未更新";
  let msg=error;
  if(cloud){
    const arCnt=(m.archive_5y?.completed_with_had||0).toLocaleString("zh-CN");
@@ -45,12 +45,13 @@ function showDashboard({meta:m,matches}){
  }else if(paired && paired.ok!==undefined){
    msg+=(msg?"。":"")+(paired.ok?"已同步到云端 · "+ts(paired.at)+" · "+paired.usable+" 场五维数据就绪，"+paired.fused+" 场已结合五年库":"云端同步暂缓 · "+(paired.reason||"连接重试中")+"，本机独立全量运行并自动重试。");
  }
+ msg=msg||m.status+" · "+(when||"尚无成功采集")+" · "+matches.length+" 场";
  notice.textContent=msg;
  notice.hidden=!msg;
  notice.className=error||paired?.ok===false?"warn":"sync-ok";
- if(cloud){
-   document.querySelectorAll('#tab-settings input, #tab-settings select').forEach(el=>el.disabled=true);
- }
+ document.querySelectorAll('#tab-settings input, #tab-settings select, #tab-settings button')
+   .forEach(el=>el.disabled=!!cloud);
+ if(cloud && document.querySelector("#tab-ledger.active,#tab-personal.active"))openTab("scout");
 
  $("lastUpdateText").className=m.status==="离线"?"warn":"muted";
  const ar5=m.archive_5y;
@@ -59,15 +60,19 @@ function showDashboard({meta:m,matches}){
  const injPlayers=matches.reduce((s,x)=>s+(x.fundamentals?.injuries?.total||0),0);
  const arKpi=ar5?.completed_with_had?kpi("五年体彩历史库",ar5.completed_with_had.toLocaleString("zh-CN")+" 场",(ar5.min_date||"")+" 至 "+(ar5.max_date||"")+" · "+ar5.leagues+" 联赛"):kpi("超过 24 小时未变",matches.filter(x=>x.review.age>1440).length,"以胜平负最后更新时间为准");
  $("summary").innerHTML=kpi("在售赛前场次",matches.length+" 场",m.leagues.length+" 个联赛 · 五维特征 "+enrCnt+"/"+matches.length)+arKpi+kpi("官方伤停与证据",injMatches+" 场","官方伤停 "+injPlayers+" 人 · 含公开登记")+kpi("已留档预测",m.archived,"定时和手动快照合计");
- const old=$("day").value;
- $("day").innerHTML='<option value="">全部销售日</option>'+opts(m.dates);
- if(m.dates.includes(old))$("day").value=old;
+ const dates=m.dates.filter(day=>matches.some(x=>x.business_date===day));
+ for(const id of ["day","scoutDay"]){
+   const select=$(id), old=select.value;
+   const keep=dates.includes(old)||(!old && select.options.length>1);
+   select.innerHTML='<option value="">全部销售日</option>'+opts(dates);
+   select.value=keep?old:(id==="day" && dates.length?dates[0]:"");
+ }
  $("excluded").textContent=m.problems.map(x=>x.join(" · ")).join(" / ");
  fixtures();
 }
 function fixtures(){
  const query=$("find").value.trim().toLowerCase();
- const rows=(state.dashboard?.matches||[]).filter(m=>(!$("day").value||m.business_date===$("day").value)&&[m.match_num,m.league,m.home_team,m.away_team,m.match_id].join(" ").toLowerCase().includes(query));
+ const rows=(state.dashboard?.matches||[]).filter(m=>(!$("scoutDay").value||m.business_date===$("scoutDay").value)&&[m.match_num,m.league,m.home_team,m.away_team,m.match_id].join(" ").toLowerCase().includes(query));
  if(!rows.some(m=>m.match_id===selected))selected=rows[0]?.match_id;
  $("fixtures").innerHTML=rows.map(m=>{
   const fd=m.fundamentals||{}, injN=fd.injuries?.total||0, chg=fd.odds_track?.changes||0;
@@ -176,8 +181,22 @@ function fixtures(){
  $("evidence").onsubmit=async e=>{e.preventDefault();const d=dataOf(e.target);d.published+=(d.published.length===16?":00":"")+"+08:00";await post("/api/match/"+selected+"/evidence",d);toast("已登记，正在刷新");await loadDashboard(true)};
 }
 $("fixtures").onclick=e=>{const b=e.target.closest("button");if(b){selected=+b.dataset.id;fixtures();if(innerWidth<850)$("detail").scrollIntoView()}};
-$("day").onchange=fixtures;$("find").oninput=fixtures;
-function showFixture(id){selected=id;$("find").value="";const m=state.matchesMap[id];$("day").value=m?m.business_date:"";document.querySelector('[data-tab="plans"]').click();if(typeof renderDaily==="function")renderDaily(false);fixtures();$("detail").scrollIntoView()}
+$("scoutDay").onchange=fixtures;
+$("find").oninput=fixtures;
+function focusMatch(id){
+ const match=state.matchesMap[id];
+ if(!match)return toast("该场次已更新，请刷新赛程。");
+ openTab("scout");
+ $("scoutDay").value="";
+ $("find").value="";
+ selected=match.match_id;
+ fixtures();
+ const active=$("fixtures").querySelector('[aria-pressed="true"]');
+ if(active)$("fixtures").scrollTop=active.offsetTop-$("fixtures").firstElementChild.offsetTop;
+ $("detail").focus({preventScroll:true});
+ $("detail").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+}
+function showFixture(id){focusMatch(id)}
 let report;
 async function loadReport(){
  const split=$("split").value;

@@ -52,6 +52,11 @@ function pct(v, digits = 1) {
   return `${(Number(v || 0) * 100).toFixed(digits)}%`;
 }
 
+// 成对展示的百分比仅舍入一次，保证视图中的两项相加为 100.0%。
+function missPct(hit) {
+  return (100 - parseFloat(pct(hit))).toFixed(1) + "%";
+}
+
 function evBadgeHtml(ev) {
   const val = Number(ev || 0) * 100;
   const cls = val >= 1.5 ? "ev-pos" : val >= -4 ? "ev-mid" : "ev-neg";
@@ -78,24 +83,45 @@ document.addEventListener("DOMContentLoaded", () => {
   setInterval(() => {
     const m=state.dashboard?.meta;
     if(!m?.relay || document.hidden || !$("tab-plans").classList.contains("active") ||
-       $("btnRefresh").disabled || state.slip.length || $("daily").querySelector("details[open]")) return;
+       $("btnRefresh").disabled || state.slip.length) return;
     if(m.status==="离线" || Date.now()-Date.parse(m.last_update_time)>240000) loadDashboard(false);
   },30000);
 });
 
+function activatePanel(nav, target) {
+  for (const button of $(nav).querySelectorAll("[data-tab]")) {
+    const active = button.dataset.tab === target;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+    $("tab-" + button.dataset.tab).classList.toggle("active", active);
+  }
+}
+
+function openTab(target) {
+  const main = ["plans", "calculator", "backoffice"];
+  const sub = ["scout", "backtest", "ledger", "settings", "personal"];
+  if (!main.includes(target) && !sub.includes(target)) return;
+  const top = sub.includes(target) ? "backoffice" : target;
+  activatePanel("mainNav", top);
+  if (top !== "backoffice") return;
+
+  let page = target === "backoffice"
+    ? $("backofficeNav").querySelector(".active")?.dataset.tab || "scout" : target;
+  if (document.body.classList.contains("research-cloud") && ["personal", "ledger"].includes(page)) {
+    page = "scout";
+  }
+  activatePanel("backofficeNav", page);
+  if (page === "backtest") { loadReport(); loadArchive(); }
+  if (page === "ledger") loadLedger();
+  if (page === "personal") loadPersonal();
+}
+
 function bindEvents() {
-  document.querySelectorAll("#mainNav .nav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#mainNav .nav-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      const tab = btn.dataset.tab;
-      document.getElementById(`tab-${tab}`).classList.add("active");
-      if (tab === "ledger") loadLedger();
-      if(tab==="personal") loadPersonal();
-      if(tab==="backtest") {loadReport();loadArchive();}
-    });
-  });
+  // 默认只读，等赛程响应确认本机模式再开放写入控件。
+  document.querySelectorAll("#tab-settings :is(input,select,button)").forEach(el => el.disabled=true);
+  for (const btn of document.querySelectorAll("#mainNav [data-tab], #backofficeNav [data-tab]")) {
+    btn.addEventListener("click", () => openTab(btn.dataset.tab));
+  }
 
   document.getElementById("btnRefresh").addEventListener("click", () => loadDashboard(true));
   const installBtn = document.getElementById("btnInstallApp");
@@ -172,8 +198,6 @@ async function loadDashboard(forceRefresh = false) {
       state.matchesMap[m.match_id] = m;
     });
 
-    if(!state.dashboardLoaded && !data.meta.relay) loadLedger();
-    state.dashboardLoaded=true;
     showDashboard(data);
     startDaily(data);
     populateFilters();
@@ -182,12 +206,14 @@ async function loadDashboard(forceRefresh = false) {
     renderSlip();
   } catch (err) {
     state.dashboard=null;state.matchesMap={};
-    $("daily").textContent="无法核对最新数据，已暂停判断，请刷新赛程。";
+    state.slip=[];state.passTypes=[];renderSlip();
+    pausePlans("无法核对最新数据，请刷新赛程。");
+    for(const id of ["scoutDay","skipped","excluded"]) $(id).replaceChildren();
     $("day").replaceChildren();$("futureStats").textContent="本次无法读取跟踪结果";
     $("syncNotice").hidden=true;
     clearTimeout(dailyTimer);
     $("fixtures").textContent="暂无可用赛程";$("detail").textContent="加载失败，旧数据已隐藏";$("matchCardsList").textContent="数据不可用";$("summary").replaceChildren();
-    document.getElementById("lastUpdateText").textContent="加载失败 · "+err.message;
+    document.getElementById("lastUpdateText").textContent="暂未更新";
     toast(err.message);
   } finally {
     btn.disabled = false;
@@ -464,6 +490,11 @@ async function evaluateSlip() {
   const current=++evaluationId;
   $("slipMetrics").textContent="核对中…";
   if (!state.slip.length) return;
+  if (state.passTypes.length === 1 && state.passTypes[0] === "1x1" && state.slip.some(o => !o.single_allowed)) {
+    $("slipWarnings").textContent = "此选项不支持单关，当前仅展示方向。";
+    $("slipMetrics").textContent = "暂无可用单关试算";
+    return;
+  }
   try {
     const res = await api("/api/ticket/evaluate", {
       method: "POST",
@@ -487,7 +518,7 @@ async function evaluateSlip() {
     document.getElementById("slipMetrics").innerHTML = `
       <div class="metric-row"><span>总注数 / 模拟金额</span><strong>${r.bet_count} 注 × ${r.multiple}倍 · ¥${r.stake}</strong></div>
       <div class="metric-row"><span>单注最低返还 / 组合估算上限</span><strong class="text-gold">¥${r.min_return} ~ ¥${r.max_return}</strong></div>
-      <div class="metric-row"><span>至少中一注 / 全空</span><strong class="text-blue">${pct(r.expected_prob)} / ${pct(1-r.expected_prob)}</strong></div>
+      <div class="metric-row"><span>至少中一注 / 全空</span><strong class="text-blue">${pct(r.expected_prob)} / ${missPct(r.expected_prob)}</strong></div>
       <div class="metric-row"><span>组合数学期望 EV</span><strong class="${evCls}">${r.expected_ev >= 0 ? "+" : ""}${(r.expected_ev * 100).toFixed(1)}% (期望回报 ¥${r.expected_return})</strong></div>
     `;
   } catch (e) {

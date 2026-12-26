@@ -12,23 +12,19 @@
   <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
   <link rel="apple-touch-icon" href="/static/icon-192.png" />
   <link rel="stylesheet" href="/static/styles.css">
-</head><body>
+</head><body class="research-cloud">
 <header class="topbar">
   <div class="brand">
     <div class="brand-logo" aria-hidden="true">⚽</div>
     <div>
-      <div class="brand-title">绿茵智策 <span class="badge-pro">v4.0.0</span></div>
+      <div class="brand-title">绿茵智策 <span class="badge-pro">v4.1.0</span></div>
       <div class="brand-sub">体彩五年 20,515 场大数据 · 赛前融合</div>
     </div>
   </div>
   <nav class="nav-tabs" id="mainNav" aria-label="主菜单">
-    <button class="nav-btn nav-main active" data-tab="plans">⚽ 今日精选</button>
+    <button class="nav-btn nav-main active" aria-pressed="true" data-tab="plans">⚽ 今日方案</button>
     <button class="nav-btn nav-main" data-tab="calculator">🎯 模拟选单</button>
-    <button class="nav-btn nav-main" data-tab="backtest">📊 五年实力</button>
-    <span class="nav-sep" aria-hidden="true"></span>
-    <button class="nav-btn nav-sub" data-tab="ledger">模拟单</button>
-    <button class="nav-btn nav-sub" data-tab="settings">调参</button>
-    <button class="nav-btn nav-sub private" data-tab="personal">记账</button>
+    <button class="nav-btn nav-main" data-tab="backoffice">🗄️ 数据与后台</button>
   </nav>
   <div class="topbar-actions">
     <button id="btnInstallApp" class="btn btn-gold btn-sm" type="button">📲 手机App</button>
@@ -36,50 +32,26 @@
   </div>
 </header>
 <main class="container">
-<div id="syncNotice" role="status" hidden></div>
 <section id="tab-plans" class="tab-panel active">
-<div class="section-header"><div><h1>今日绿茵赛前精选</h1><p class="muted">北京时间 · 五维官方数据 × 五年体彩同赔融合</p></div>
-<div class="day-select"><label for="day">比赛销售日</label><select class="select" id="day" aria-label="销售日"></select></div><div id="lastUpdateText" role="status">正在读取官方赛程…</div></div>
-<section id="daily" aria-label="当日主判断" aria-live="polite" class="card pitch-hero">正在比较赛前数据…</section>
-<section id="weekendCombos" aria-label="本周模拟组合参考" class="weekend-section" hidden></section>
-<details class="all-kpis"><summary>🏟️ 展开全盘五维数据概览（在售场次 · 五年历史库 · 官方伤停统计）</summary><div id="summary" class="kpi-strip"></div></details>
-<div class="workspace">
-<aside class="card"><div class="filters"><input class="input" aria-label="搜索比赛" placeholder="搜索球队、联赛或编号" id="find"></div>
-<div id="fixtures"></div><div id="excluded"></div></aside>
-<div id="detail" class="card"><p class="muted">等待可用赛程</p></div>
-</div></section>
-<section id="tab-backtest" class="tab-panel">
-<div id="futureStats" class="card"></div>
-<p class="warn">旧回放中，赛前 60 分钟有 4 场输入越过截点，含封存集 1 场。该时点成绩仅供查错。每日判断只回放销售日 11 点。</p>
-<div class="section-header"><div><h1>历史赔率回放</h1><p class="muted">2026.10.25 — 12.24 · 销售日周四至周日 · 518 场完赛，另有 1 场取消、1 场无效</p></div></div>
-<div class="card"><div class="filters">
-<select id="split" aria-label="样本时段"><option value="test">封存测试 12.07 – 12.24</option><option value="valid">验证 11.23 – 12.06</option><option value="dev">开发 10.25 – 11.22</option></select>
-<select id="slot" aria-label="时点"><option value="11">销售日 11 点</option><option value="T60">排定开球前 60 分钟</option></select>
-<select id="group" aria-label="分组"></select>
-<select id="pool" aria-label="玩法"><option value="HAD">胜平负</option><option value="NET">净胜球</option><option value="TTG">总进球</option><option value="HHAD">三项让球</option></select></div>
-<div id="score"></div></div>
-<div class="card block"><div class="section-header"><h2>未来样本留档</h2><button id="review" class="btn btn-ghost">核对已完赛场次</button></div>
-<p class="muted">按实际采集时刻保存。定时档取目标前一分钟内的快照，关机、断网不补造。下表显示最近 150 条。</p>
-<div id="archive"></div>
-<form id="tag" class="formline"><label>赛后场次 ID<input name="id" required></label><label>误差分类<select name="category"><option>红牌</option><option>伤退</option><option>意外进球</option><option>球队关系待核</option><option>战术</option><option>其他</option></select></label><label>赛后证据网址<input type="url" name="url" required></label><button class="btn btn-ghost">追加观察</button></form><p class="muted">只作事后标记，不修改预测、不剔除比赛。归因待核实。</p><div id="tags"></div></div>
-</section>
-<section id="tab-personal" class="tab-panel">
-<div class="section-header"><div><h1 class="private">个人实账 · 手工记录</h1><p>与模拟账本分开保存。只记录已发生的收支，无资金操作。请勿输入姓名、账号、密码、票号或证件信息。</p></div></div>
-<div id="balances"></div>
-<form id="entry" class="card formline">
-<label>记账日期<input type="date" name="date" required></label>
-<label>流水号<input name="id" required maxlength="36"></label>
-<label>币种<select name="currency"><option>CNY</option><option>USD</option><option>EUR</option><option>HKD</option></select></label>
-<label>类别<select name="kind"><option>支出</option><option>部分返还</option><option>结算</option><option>取消</option><option>冲正</option><option>期初</option><option>预算</option></select></label>
-<label>本次金额<input name="amount" required inputmode="decimal" placeholder="0.00"></label>
-<label>关联流水号<input name="ref" placeholder="返还时填支出号"></label>
-<label>结算来源<select name="source"><option>手工核对</option><option>公开结果</option><option>匿名凭证</option><option>更正</option></select></label>
-<label>凭证别名（选填）<input name="receipt" placeholder="如 A-blue"></label>
-<button class="btn btn-primary" id="addEntry">记入个人账本</button></form>
-<p class="muted block">部分返还和结算只填本次新增金额，未返还填 0。取消填全额退款。冲正关联要撤销的流水号，从最近一笔开始，金额填 0。流水按录入顺序对账。</p>
-<div id="journal"></div>
-<div class="card block"><h3>备份与恢复</h3><p class="muted">完整 CSV 含匿名代号，请在本机妥善保管。恢复只追加新流水，重复内容自动跳过，冲突时整批退回。脱敏报表不能用于恢复。</p>
-<div class="formline"><a class="btn btn-ghost" href="/api/personal/export?mode=backup">完整 CSV 备份</a><a class="btn btn-ghost" href="/api/personal/export">脱敏报表</a><label>选择备份<input id="restore" type="file" accept=".csv"></label><button id="import" class="btn btn-ghost">导入并核对</button></div></div>
+  <div class="section-header">
+    <h1>今日方案</h1>
+    <div class="day-select"><label for="day">比赛日期</label><select class="select" id="day"></select></div>
+    <span id="lastUpdateText" role="status">正在读取赛程…</span>
+  </div>
+  <p id="planNotice" class="warn" role="status" hidden></p>
+  <div class="plan-head">
+    <h2>🎯 一、本日精选推荐</h2>
+    <p class="combo-disclaimer">不存在100%稳赚或必中方案，仅供赛前模拟参考</p>
+  </div>
+  <section id="daily" aria-label="当日单场重点方向" aria-live="polite" class="card pitch-hero">正在比较赛前数据…</section>
+  <section id="weekendCombos" aria-label="模拟组合参考" class="weekend-section"></section>
+  <h2 class="plan-head" id="trapTitle">💣 二、今日热门避雷</h2>
+  <section id="trapBoard" aria-labelledby="trapTitle"></section>
+  <div class="plan-head">
+    <h2 id="poolsTitle">🎲 三、今日各场 · 全五玩法推测速览</h2>
+    <input class="input" id="poolSearch" type="search" aria-label="筛选速览比赛" placeholder="搜索球队、联赛或编号">
+  </div>
+  <section id="allPoolsBoard" aria-labelledby="poolsTitle"></section>
 </section>
     <!-- TAB 2: FULL-POOL SPORTTERY CALCULATOR -->
     <section id="tab-calculator" class="tab-panel">
@@ -153,7 +125,63 @@
     </section>
 
     <!-- TAB 3: SIMULATED LEDGER & SETTLEMENT -->
-    <section id="tab-ledger" class="tab-panel">
+<section id="tab-backoffice" class="tab-panel">
+<div id="syncNotice" role="status" hidden></div>
+<details class="all-kpis"><summary>🏟️ 展开全盘五维数据概览（在售场次 · 五年历史库 · 官方伤停统计）</summary><div id="summary" class="kpi-strip"></div></details>
+<nav id="backofficeNav" aria-label="数据与后台">
+  <button class="nav-btn active" aria-pressed="true" data-tab="scout">🔎 单场证据与深度数据</button>
+  <button class="nav-btn" data-tab="backtest">📊 五年回测与验证</button>
+  <button class="nav-btn" data-tab="ledger">📒 模拟账本</button>
+  <button class="nav-btn" data-tab="settings">⚙️ 模型参数</button>
+  <button class="nav-btn private" data-tab="personal">🔒 个人实账</button>
+</nav>
+<section class="sub-panel active" id="tab-scout">
+<details class="all-kpis" id="selectionRules">
+  <summary>查看每日筛选规则、落选原因与首次记录</summary>
+  <p>只比较本销售日可用胜平负。排除过期、停售、证据冲突与赔率超过 24 小时未更新的场次。五年融合首位至少 55%、领先次位至少 15 个百分点，且与市场方向一致。</p>
+  <p>历史按赛前日期截断。样本不足时权重回流市场，单场有效样本见球探报告。</p>
+  <div id="skipped"></div>
+  <button class="daily-link" id="seeTrack">查看权重与跟踪 →</button>
+</details>
+<div class="workspace">
+<aside class="card"><div class="filters"><select class="select" id="scoutDay" aria-label="球探销售日"></select><input class="input" aria-label="搜索比赛" placeholder="搜索球队、联赛或编号" id="find"></div>
+<div id="fixtures"></div><div id="excluded"></div></aside>
+<div id="detail" tabindex="-1" class="card"><p class="muted">等待可用赛程</p></div>
+</div></section>
+<section id="tab-backtest" class="sub-panel">
+<div id="futureStats" class="card"></div>
+<p class="warn">旧回放中，赛前 60 分钟有 4 场输入越过截点，含封存集 1 场。该时点成绩仅供查错。每日判断只回放销售日 11 点。</p>
+<div class="section-header"><div><h1>历史赔率回放</h1><p class="muted">2026.10.25 — 12.24 · 销售日周四至周日 · 518 场完赛，另有 1 场取消、1 场无效</p></div></div>
+<div class="card"><div class="filters">
+<select id="split" aria-label="样本时段"><option value="test">封存测试 12.07 – 12.24</option><option value="valid">验证 11.23 – 12.06</option><option value="dev">开发 10.25 – 11.22</option></select>
+<select id="slot" aria-label="时点"><option value="11">销售日 11 点</option><option value="T60">排定开球前 60 分钟</option></select>
+<select id="group" aria-label="分组"></select>
+<select id="pool" aria-label="玩法"><option value="HAD">胜平负</option><option value="NET">净胜球</option><option value="TTG">总进球</option><option value="HHAD">三项让球</option></select></div>
+<div id="score"></div></div>
+<div class="card block"><div class="section-header"><h2>未来样本留档</h2><button id="review" class="btn btn-ghost">核对已完赛场次</button></div>
+<p class="muted">按实际采集时刻保存。定时档取目标前一分钟内的快照，关机、断网不补造。下表显示最近 150 条。</p>
+<div id="archive"></div>
+<form id="tag" class="formline"><label>赛后场次 ID<input name="id" required></label><label>误差分类<select name="category"><option>红牌</option><option>伤退</option><option>意外进球</option><option>球队关系待核</option><option>战术</option><option>其他</option></select></label><label>赛后证据网址<input type="url" name="url" required></label><button class="btn btn-ghost">追加观察</button></form><p class="muted">只作事后标记，不修改预测、不剔除比赛。归因待核实。</p><div id="tags"></div></div>
+</section>
+<section id="tab-personal" class="sub-panel private">
+<div class="section-header"><div><h1 class="private">个人实账 · 手工记录</h1><p>与模拟账本分开保存。只记录已发生的收支，无资金操作。请勿输入姓名、账号、密码、票号或证件信息。</p></div></div>
+<div id="balances"></div>
+<form id="entry" class="card formline">
+<label>记账日期<input type="date" name="date" required></label>
+<label>流水号<input name="id" required maxlength="36"></label>
+<label>币种<select name="currency"><option>CNY</option><option>USD</option><option>EUR</option><option>HKD</option></select></label>
+<label>类别<select name="kind"><option>支出</option><option>部分返还</option><option>结算</option><option>取消</option><option>冲正</option><option>期初</option><option>预算</option></select></label>
+<label>本次金额<input name="amount" required inputmode="decimal" placeholder="0.00"></label>
+<label>关联流水号<input name="ref" placeholder="返还时填支出号"></label>
+<label>结算来源<select name="source"><option>手工核对</option><option>公开结果</option><option>匿名凭证</option><option>更正</option></select></label>
+<label>凭证别名（选填）<input name="receipt" placeholder="如 A-blue"></label>
+<button class="btn btn-primary" id="addEntry">记入个人账本</button></form>
+<p class="muted block">部分返还和结算只填本次新增金额，未返还填 0。取消填全额退款。冲正关联要撤销的流水号，从最近一笔开始，金额填 0。流水按录入顺序对账。</p>
+<div id="journal"></div>
+<div class="card block"><h3>备份与恢复</h3><p class="muted">完整 CSV 含匿名代号，请在本机妥善保管。恢复只追加新流水，重复内容自动跳过，冲突时整批退回。脱敏报表不能用于恢复。</p>
+<div class="formline"><a class="btn btn-ghost" href="/api/personal/export?mode=backup">完整 CSV 备份</a><a class="btn btn-ghost" href="/api/personal/export">脱敏报表</a><label>选择备份<input id="restore" type="file" accept=".csv"></label><button id="import" class="btn btn-ghost">导入并核对</button></div></div>
+</section>
+    <section id="tab-ledger" class="sub-panel">
       <div class="section-header">
         <div>
           <h2>📒 模拟账本与战绩复盘</h2>
@@ -174,7 +202,7 @@
 
       <div id="ticketsList" class="tickets-list"></div>
     </section>
-    <section id="tab-settings" class="tab-panel">
+    <section id="tab-settings" class="sub-panel">
       <div class="section-header">
         <div>
           <h2>⚙️ 原模型参数实验</h2>
@@ -242,6 +270,7 @@
               <input type="range" id="cfg_ht_goal_share" min="0.38" max="0.50" step="0.01" />
             </div>
             </div></div></div></section>
+</section>
 </main><div id="toast" class="toast" role="status"></div>
 <script src="/static/app.js"></script>
 <script src="/static/research.js"></script>

@@ -8,7 +8,8 @@ const assert=require('node:assert/strict');
  p.setDefaultTimeout(6000);
  const url='http://127.0.0.1:'+process.argv[2];
  await p.goto(url);
- await p.click('[data-tab="personal"]');
+ await p.click('#mainNav [data-tab="backoffice"]');
+ await p.click('#backofficeNav [data-tab="personal"]');
  await p.waitForSelector('#balances .empty');
  const field=name=>p.locator('#entry [name="'+name+'"]');
  let n=0;
@@ -29,7 +30,7 @@ const assert=require('node:assert/strict');
  await p.click('#import');
  await p.waitForFunction(()=>document.querySelector('#toast').textContent.includes('新增 0 条'));
  assert.equal(await p.locator('#journal tbody tr').count(),6);
- await p.click('[data-tab=ledger]');await p.waitForSelector('#ticketsList .loading-box');
+ await p.click('#backofficeNav [data-tab=ledger]');await p.waitForSelector('#ticketsList .loading-box');
  assert.deepEqual(errors,[]);console.log('ledger UI: 6 entries, balance 92.83, reimport +0, simulation empty');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
