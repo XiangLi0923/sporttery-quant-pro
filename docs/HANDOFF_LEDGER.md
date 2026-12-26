@@ -211,3 +211,10 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
 - python -B -（内联只读核验，git show、SQLite mode=ro、独立计分并对照 backend.backtester.resolve_winning_codes）输出 Verified original forecasts 677, 728, 729 / 15/15 winning codes and prior picks verified / Report and state verified: 6/15, odds 5/15, overlap 13/15。仅复盘未改程序，未跑界面及全套单测。
 - 2026-12-26 BBC、ESPN 半场及全场分别为 2:0→2:0、1:0→1:0、0:0→2:1。周六003 三串一主胜这场命中，另两场待赛。004 二串一让负失误。串关与首选分计。
 - 体彩 getUniformMatchResultV1 于 22:26:10、22:28:49 两次均返回状态 1、比分为空，按约停止。两家赛报核对一致，暂计 3/5、1/5、2/5。下一次官方开奖对账需核实三场，未写入正式结算。
+
+## [2026-12-26T22:42:53+08:00] M4.1-LIVE-DEPLOYED · 周六夜场模拟检验
+- Codex 封存 884ce6a（study-20261225/night-20261226.locked.json）。新增 research/night_review.py、research/test_night_review.py、reports/黑盒计划-2026-12-26-夜场.md，增补 project_state.json、工作日志.md 和本账。未改生产代码和旧封存档。
+- 本机 5058 拒绝连接，转用 app.app.test_client().get('/api/dashboard?refresh=1') 实测在线 22:34:40。005至017 对应 774至786，13场702项，001至004沿用 573、677、728、729。周一004不在夜场范围内。所有历史记录均只计辅助对照。
+- python -B -m research.night_review 首次实测 confirmed 1 due 4 archive 477。体彩两次仍无 002至004 比分，停止本轮查询，未计入正式结果。data/night-20261226/review-20261226T223942.json 为首次试跑文件，随后程序增补每日首选和周末原单核验，以下离线测试覆盖最终版本。
+- python -B -m unittest research.test_night_review research.test_workbench research.test_relay → Ran 44 tests in 5.331s, OK。三条 schedule unavailable TimeoutError 为模拟故障测试输出。python -B - 内联回放 BBC 四场输出 prior four replay OK 2/5 3/5 1/5 2/5，追加脚本首次拼接漏换行，修正后重跑，六种模拟比分各 477/477 份均能核对五玩法，未写模拟赛果。无界面改动，未跑浏览器验收。
+- 12月27日北京时间 01:10、03:40、06:40 三个一次性本机任务已回查 active。核对 001至015、016、017及总复盘。按项目规则先读账，执行 python -B -m research.night_review，输出到本机 data/night-20261226/review-时间.json。核验后另建报告，逐项说明证据、原因和待验证方向。时间对照不得替换封存主档。注意实际运行依赖本机和网络。仅模拟，不调整生产权重或发布。

@@ -31,6 +31,18 @@
     "top1_hits": 6,
     "total": 15
   },
+  "night_review_20261226": {
+    "status": "LOCKED_AWAITING_RESULTS",
+    "baseline_commit": "884ce6a",
+    "lock": "study-20261225/night-20261226.locked.json",
+    "plan": "reports/黑盒计划-2026-12-26-夜场.md",
+    "source_time": "2026-12-26T22:34:40+08:00",
+    "prospective_ids": [2043685, 2043686, 2043687, 2043688, 2043689, 2043690, 2043691, 2043692, 2043693, 2043694, 2043695, 2043696, 2043697],
+    "coverage": {"A": 13, "B": 4, "C": 13},
+    "history_count": 477,
+    "review_command": "python -B -m research.night_review",
+    "scheduled_local_times": ["2026-12-27T01:10:00+08:00", "2026-12-27T03:40:00+08:00", "2026-12-27T06:40:00+08:00"]
+  },
   "active_benchmarks": [
     {
       "id": "PK-2043682-20261226T2008",
