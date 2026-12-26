@@ -205,3 +205,9 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
 - 增列 project_state.json 的 active_benchmarks，新增 reports/赛前核验-2026-12-26-2030.md，追加工作日志.md 与本账。原始快照、生产模型和数据库无写入。
 - 实测 Get-FileHash 与 python -B -（内联只读断言，git show 对照原件、SQLite mode=ro 读取 forecasts 并重算原文 SHA-256）。两份文件与赛前提交逐字节一致。677 20:09:34、728 和 729 20:15:48 均为 54 verified, XI 11+11, reviews 0。报告检查输出 2 indexes, 15 leaders OK。各队人数仅验证名单结构。无代码或界面变更，未跑应用单测及浏览器测试。
 - 两轮检索未取得两场全部首发的独立印证，停止探查，名单和伤停冲突暂列待核实。待官方开奖并复核半全场，单场首选与组合分计，尤其 003 单场客胜与三串一主胜相反。禁止用后续预测替换原档。
+
+## [2026-12-26T22:29:49+08:00] M4.1-LIVE-DEPLOYED · 20:30 三场复盘
+- Codex 依据 1843904、db7d9c5 和 0bd5d36 比对。新增 reports/赛后复盘-2026-12-26-2030.md，增补 project_state.json、工作日志.md 和本账。未更改代码、数据库、封存文件或线上配置。
+- python -B -（内联只读核验，git show、SQLite mode=ro、独立计分并对照 backend.backtester.resolve_winning_codes）输出 Verified original forecasts 677, 728, 729 / 15/15 winning codes and prior picks verified / Report and state verified: 6/15, odds 5/15, overlap 13/15。仅复盘未改程序，未跑界面及全套单测。
+- 2026-12-26 BBC、ESPN 半场及全场分别为 2:0→2:0、1:0→1:0、0:0→2:1。周六003 三串一主胜这场命中，另两场待赛。004 二串一让负失误。串关与首选分计。
+- 体彩 getUniformMatchResultV1 于 22:26:10、22:28:49 两次均返回状态 1、比分为空，按约停止。两家赛报核对一致，暂计 3/5、1/5、2/5。下一次官方开奖对账需核实三场，未写入正式结算。
