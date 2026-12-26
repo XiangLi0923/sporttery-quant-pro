@@ -1,0 +1,425 @@
+{
+  "id": 2043696,
+  "teams": "赫尔城 vs 利物浦",
+  "ko": "2026-12-27T01:30:00+08:00",
+  "fid": 796,
+  "at": "2026-12-27T01:22:00+08:00",
+  "sha256": "ecf673a69edf65a5a919c043452a4fa07d838af2affca8fa56f508e1abbe7a8f",
+  "source": "2026-12-27T01:21:58+08:00",
+  "line": 1,
+  "injury": "赫尔城核心3人，剔除5人 · 利物浦核心2人，剔除3人",
+  "trap": {
+    "fav_side": "A",
+    "level": "HIGH",
+    "odds": 1.33,
+    "reasons": [
+      {
+        "points": 28,
+        "reason": "同赔336场，热门胜率64.6%，低于市场71.3%"
+      },
+      {
+        "points": 22,
+        "reason": "让平偏高，恰好净胜1球"
+      },
+      {
+        "points": 22,
+        "reason": "主队主场10场 4胜3平3负"
+      }
+    ],
+    "team": "利物浦",
+    "trap_score": 72
+  },
+  "n_eff": 737.6,
+  "hh_eff": 714.8443720137616,
+  "goals": 3.2,
+  "pools": {
+    "CRS": [
+      {
+        "label": "1:2",
+        "code": "s01s02",
+        "odds": 6.5,
+        "model_prob": 0.1068,
+        "ev": -0.3058
+      },
+      {
+        "label": "0:2",
+        "code": "s00s02",
+        "odds": 8.0,
+        "model_prob": 0.1004,
+        "ev": -0.1967
+      },
+      {
+        "label": "1:1",
+        "code": "s01s01",
+        "odds": 8.75,
+        "model_prob": 0.087,
+        "ev": -0.2391
+      },
+      {
+        "label": "0:1",
+        "code": "s00s01",
+        "odds": 9.0,
+        "model_prob": 0.0857,
+        "ev": -0.2286
+      },
+      {
+        "label": "0:3",
+        "code": "s00s03",
+        "odds": 8.5,
+        "model_prob": 0.0831,
+        "ev": -0.2933
+      },
+      {
+        "label": "1:3",
+        "code": "s01s03",
+        "odds": 9.0,
+        "model_prob": 0.0775,
+        "ev": -0.3021
+      },
+      {
+        "label": "2:2",
+        "code": "s02s02",
+        "odds": 13.5,
+        "model_prob": 0.0471,
+        "ev": -0.3644
+      },
+      {
+        "label": "0:4",
+        "code": "s00s04",
+        "odds": 16.0,
+        "model_prob": 0.0434,
+        "ev": -0.3055
+      },
+      {
+        "label": "1:4",
+        "code": "s01s04",
+        "odds": 16.0,
+        "model_prob": 0.0424,
+        "ev": -0.3218
+      },
+      {
+        "label": "负其它",
+        "code": "s-1sa",
+        "odds": 17.0,
+        "model_prob": 0.0393,
+        "ev": -0.3323
+      },
+      {
+        "label": "2:1",
+        "code": "s02s01",
+        "odds": 16.0,
+        "model_prob": 0.0392,
+        "ev": -0.3724
+      },
+      {
+        "label": "2:3",
+        "code": "s02s03",
+        "odds": 16.0,
+        "model_prob": 0.038,
+        "ev": -0.3913
+      },
+      {
+        "label": "0:0",
+        "code": "s00s00",
+        "odds": 25.0,
+        "model_prob": 0.0378,
+        "ev": -0.0558
+      },
+      {
+        "label": "1:0",
+        "code": "s01s00",
+        "odds": 20.0,
+        "model_prob": 0.0315,
+        "ev": -0.3698
+      },
+      {
+        "label": "2:4",
+        "code": "s02s04",
+        "odds": 28.0,
+        "model_prob": 0.0212,
+        "ev": -0.4065
+      },
+      {
+        "label": "1:5",
+        "code": "s01s05",
+        "odds": 34.0,
+        "model_prob": 0.0187,
+        "ev": -0.3638
+      },
+      {
+        "label": "0:5",
+        "code": "s00s05",
+        "odds": 35.0,
+        "model_prob": 0.0186,
+        "ev": -0.3492
+      },
+      {
+        "label": "2:0",
+        "code": "s02s00",
+        "odds": 36.0,
+        "model_prob": 0.016,
+        "ev": -0.425
+      },
+      {
+        "label": "3:2",
+        "code": "s03s02",
+        "odds": 40.0,
+        "model_prob": 0.0138,
+        "ev": -0.4472
+      },
+      {
+        "label": "3:1",
+        "code": "s03s01",
+        "odds": 40.0,
+        "model_prob": 0.0126,
+        "ev": -0.4967
+      },
+      {
+        "label": "3:3",
+        "code": "s03s03",
+        "odds": 45.0,
+        "model_prob": 0.0117,
+        "ev": -0.4743
+      },
+      {
+        "label": "2:5",
+        "code": "s02s05",
+        "odds": 65.0,
+        "model_prob": 0.0091,
+        "ev": -0.4111
+      },
+      {
+        "label": "3:0",
+        "code": "s03s00",
+        "odds": 100.0,
+        "model_prob": 0.0047,
+        "ev": -0.5278
+      },
+      {
+        "label": "胜其它",
+        "code": "s-1sh",
+        "odds": 125.0,
+        "model_prob": 0.0038,
+        "ev": -0.5299
+      },
+      {
+        "label": "4:2",
+        "code": "s04s02",
+        "odds": 125.0,
+        "model_prob": 0.0034,
+        "ev": -0.569
+      },
+      {
+        "label": "4:1",
+        "code": "s04s01",
+        "odds": 150.0,
+        "model_prob": 0.0028,
+        "ev": -0.5874
+      },
+      {
+        "label": "平其它",
+        "code": "s-1sd",
+        "odds": 250.0,
+        "model_prob": 0.0017,
+        "ev": -0.5638
+      },
+      {
+        "label": "4:0",
+        "code": "s04s00",
+        "odds": 350.0,
+        "model_prob": 0.0011,
+        "ev": -0.6299
+      },
+      {
+        "label": "5:2",
+        "code": "s05s02",
+        "odds": 500.0,
+        "model_prob": 0.0007,
+        "ev": -0.6712
+      },
+      {
+        "label": "5:1",
+        "code": "s05s01",
+        "odds": 500.0,
+        "model_prob": 0.0006,
+        "ev": -0.7021
+      },
+      {
+        "label": "5:0",
+        "code": "s05s00",
+        "odds": 700.0,
+        "model_prob": 0.0004,
+        "ev": -0.7413
+      }
+    ],
+    "HAD": [
+      {
+        "label": "客胜",
+        "code": "A",
+        "odds": 1.33,
+        "model_prob": 0.6799,
+        "ev": -0.0958
+      },
+      {
+        "label": "平局",
+        "code": "D",
+        "odds": 4.5,
+        "model_prob": 0.1833,
+        "ev": -0.1752
+      },
+      {
+        "label": "主胜",
+        "code": "H",
+        "odds": 6.05,
+        "model_prob": 0.1369,
+        "ev": -0.1721
+      }
+    ],
+    "HAFU": [
+      {
+        "label": "负负",
+        "code": "aa",
+        "odds": 1.94,
+        "model_prob": 0.458,
+        "ev": -0.1115
+      },
+      {
+        "label": "平负",
+        "code": "da",
+        "odds": 4.1,
+        "model_prob": 0.1998,
+        "ev": -0.1809
+      },
+      {
+        "label": "平平",
+        "code": "dd",
+        "odds": 7.8,
+        "model_prob": 0.1004,
+        "ev": -0.2168
+      },
+      {
+        "label": "胜胜",
+        "code": "hh",
+        "odds": 10.5,
+        "model_prob": 0.0681,
+        "ev": -0.2845
+      },
+      {
+        "label": "平胜",
+        "code": "dh",
+        "odds": 15.0,
+        "model_prob": 0.0488,
+        "ev": -0.2682
+      },
+      {
+        "label": "负平",
+        "code": "ad",
+        "odds": 16.5,
+        "model_prob": 0.0389,
+        "ev": -0.3586
+      },
+      {
+        "label": "胜平",
+        "code": "hd",
+        "odds": 16.5,
+        "model_prob": 0.0385,
+        "ev": -0.3655
+      },
+      {
+        "label": "胜负",
+        "code": "ha",
+        "odds": 18.0,
+        "model_prob": 0.0342,
+        "ev": -0.3842
+      },
+      {
+        "label": "负胜",
+        "code": "ah",
+        "odds": 35.0,
+        "model_prob": 0.0134,
+        "ev": -0.5323
+      }
+    ],
+    "HHAD": [
+      {
+        "label": "(+1)让负",
+        "code": "A",
+        "odds": 2.14,
+        "model_prob": 0.4105,
+        "ev": -0.1215
+      },
+      {
+        "label": "(+1)让胜",
+        "code": "H",
+        "odds": 2.7,
+        "model_prob": 0.3285,
+        "ev": -0.1131
+      },
+      {
+        "label": "(+1)让平",
+        "code": "D",
+        "odds": 3.31,
+        "model_prob": 0.261,
+        "ev": -0.1361
+      }
+    ],
+    "TTG": [
+      {
+        "label": "3球",
+        "code": "s3",
+        "odds": 3.6,
+        "model_prob": 0.2267,
+        "ev": -0.1838
+      },
+      {
+        "label": "2球",
+        "code": "s2",
+        "odds": 4.4,
+        "model_prob": 0.1995,
+        "ev": -0.1223
+      },
+      {
+        "label": "4球",
+        "code": "s4",
+        "odds": 4.1,
+        "model_prob": 0.189,
+        "ev": -0.2249
+      },
+      {
+        "label": "5球",
+        "code": "s5",
+        "odds": 6.3,
+        "model_prob": 0.1189,
+        "ev": -0.2509
+      },
+      {
+        "label": "1球",
+        "code": "s1",
+        "odds": 7.6,
+        "model_prob": 0.1103,
+        "ev": -0.1617
+      },
+      {
+        "label": "6球",
+        "code": "s6",
+        "odds": 10.5,
+        "model_prob": 0.0658,
+        "ev": -0.3091
+      },
+      {
+        "label": "7+球",
+        "code": "s7",
+        "odds": 12.5,
+        "model_prob": 0.0525,
+        "ev": -0.3441
+      },
+      {
+        "label": "0球",
+        "code": "s0",
+        "odds": 25.0,
+        "model_prob": 0.0373,
+        "ev": -0.0685
+      }
+    ]
+  }
+}
