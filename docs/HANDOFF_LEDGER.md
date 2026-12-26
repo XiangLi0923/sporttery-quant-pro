@@ -50,3 +50,32 @@
   2. 严格按 `docs/SPEC_V4_0.md` 第五节 Step 1 ~ Step 4 实现 `backend/injury_impact.py`、`backend/cloud_cron_sync.py`，升级 `enrichment.py`、`relay.py`、`history_db.py`、`quant_engine.py`、`fusion.py`、`daily.py` 与 `static/{daily,research,styles}.{js,css}`。
   3. 严禁触碰 `study-20261225/*.locked.json` 等封存文件及 `weekend-benchmark-20261226T1228.json`；输出 `reports/v4_hhad_validation.json` 验证 `DEV/VALID` 指标达标。
   4. 跑通全套单元测试 + `ui_ledger` + `browser.cjs`（390px 零溢出），完成干净本地 Git 提交并更新本账本后，**交回 Antigravity 执行红队审查并报负责人批准后再 `git push` 上线 Render**。
+
+---
+
+## [2026-12-26T14:59:56+08:00] M4-CODEX-IMPLEMENTATION · v4.0.0 本地工程交接
+
+Codex → Antigravity（独立红队）。本地代码和证据 `523a164`，交接文档随本地标签 `v4.0.0` 定位。负责人要求本地提交后停手。未推送，未部署，未开启任何定时任务。原状态文件的 `e6c1e70` 为业务基线，后两笔为治理与契约，开工时核对 `5801dc0` 且工作区干净。项目内备份 96 份受控文件并逐份核对。变更清单见 project_state.json 的 last_handoff.changed_files。
+
+### 产物与自检
+
+| 需求 | 产物和实测 | 是否满足 |
+|---|---|---|
+| P0-1 | injury_impact、enrichment、observatory、relay 和两份种子。14:45:28 赛程 27 场，213 条伤停中重复 1、过滤 54，识别 3 名主力门将。五年种子 853903 字节，空库还原 21651 场，20515 场有胜平负和完整半场比分 | 本地实现，伤停增益须前瞻检验 |
+| P0-2 | history_db、quant_engine、fusion 与 [逐场验证](../reports/v4_hhad_validation.json)，11 点先冻结两组预测，后读各自答案，19 份保护文件 SHA-256 无变化 | 数值门槛满足，独立审查待办 |
+| P0-3 | trap_radar、daily、decision、app 与 static 下主页面、脚本、样式及缓存版本。风险最高三项，主判断显式警示，排雷卡排除 HIGH 及主力门将缺席。3串4 单列至少中一注、全空与 EV | 本地六页两种尺寸通过 |
+| P1-1 | cloud_cron_sync、.github/workflows/sporttery-sync.yml、scripts/install_auto_sync_task.ps1。真实五接口加本地签名验签 12.8 秒，27 场，模拟外发。YAML 解析和 PowerShell 语法检查通过 | 海外运行、端到端 20 秒及任务注册未测 |
+| 封存与交接 | WB-20261226-1228、冻结规格和原始数据未改，无发布 | 待红队与负责人双批准 |
+
+### 实测口径与限制
+
+- `python -B -m research.v4_validation`。以 Git 5801dc0 中的 v3 fusion 原函数为对照，沿用原版同赔与 Elo 截断，市场按 Power 去水。目标报价时间不晚于截止时刻，历史只取此前日期。五年库是历史赛果库，不能据此证明每场当时能拿到完整快照。DEV、VALID 重跑摘要相同，TEST 仅校验封存与页面展示既有报告，未生成新测试预测。
+- DEV 284 题，76 场同日开球时分未知、8 场缺完整胜平负。200 场 HHAD Brier 按 v3 / Power / v4 顺序为 0.642462 / 0.644199 / 0.640753，平局 ECE 为 0.051415 / 0.047994 / 0.036814。HAD 新旧同为 0.553571。
+- VALID 128 题，45 场同日开球时分未知、5 场缺完整胜平负。78 场预测中 2043058 退款，保留记录，77 场计分。HHAD Brier 0.646513 / 0.645623 / 0.641037，平局 ECE 0.040253 / 0.036931 / 0.025876。HAD 新旧同为 0.663557。
+- 与规格预估 Old50 有差异，本次按原程序实际输出计分。采用 10 个等宽箱的让平 ECE。VALID 对 v3 差值 −0.005477，8 个销售日整组重抽 10000 次的 95% 区间为 [−0.010802, +0.000219]，不足以认定长期改善。历史无伤停时修正为零。当前样本不检验盈利、伤停增益或排雷因果效果。
+- 规格未指定 BTTS 指数组合细节，取同赔 BTTS 与两项进失球均值换算为至少一球概率后的可用项均值。让球历史项使用原始分布乘动态权重，等价于固定 18% 乘已收缩分布，避免二次收缩。实时 `SQ_W_STARTER_INJ` 对应 w_starter_inj，默认 1，可设 0 关闭。未调整原四源基础权重或主判断门槛。
+- `python -W default -B -m unittest research.test_workbench research.test_relay` 40 项 OK。首轮发现同批留档不幂等及新夹具缺 EV，改为实际收齐时刻和补齐夹具后复验。超时输出来自故障注入。孤立测试库使用 SQ_DATA_DIR 并禁用 SQ_SYNC。`python -B -m research.ui_ledger` 实账 6 笔、余额 92.83，重导新增 0，模拟为空。
+- `python -B app.py` 配合 `SQ_TEST_URL=http://127.0.0.1:15058` 运行 `node research/browser.cjs`。14:57:21 采集，26 场可展示，周一004 缺胜平负。实测三档组合、一键载入及 3串4，六页桌面 1366×900、手机 390×844 文档宽分别均 1366、390，无 undefined / NaN 或浏览器错误。已退出隔离服务，保留 5058 原进程。截图见 reports/v4-desktop.png、v4-mobile.png、v4-injury.png、v4-mobile-line.png、v4-track.png。手机宽表在表内横向滑动。
+- `python -B -m backend.cloud_cron_sync` 无密钥直接 skipped。以临时密钥验证签名链路，未读取本机私钥。若后续获批，SQ_RELAY_PRIVATE_KEY 为 32 字节私钥的 Base64，SQ_RELAY_DEST 为 HTTPS 地址至 /api/research-sync。工作流先检查密钥，缺失跳过安装和上传。手动海外试跑至多两轮，通过后才设置 SQ_CRON_ENABLED=1，按北京时间周四至周日每半小时。受限即停，备用脚本仅在获准后以当前登录用户的环境变量和 pythonw 每 20 分钟运行。未运行海外任务或连接生产接收端。
+- 2026-12-26 获取。A 级为体彩五接口缓存、本机签名与自动化输出、[二元泊松原文](https://doi.org/10.1111/1467-9884.00366) 和 [Penaltyblog 原项目](https://github.com/martineastwood/penaltyblog)。未新增依赖。模拟与回放为本机计算，同源不可当两份独立事实。前一支线的懂球帝登录未成功，调试已关闭，未采用球迷观点，不再推进。
+- 下一棒按冻结契约复核时间隔离、收缩、门将分级、每日风险、签名及手机截图。保留 12:01 实单与 v3 午间基准，按原定赛后时间另行复核，禁止 v4 回填。未经红队和负责人共同批准，停在本地。

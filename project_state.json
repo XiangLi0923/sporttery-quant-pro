@@ -5,8 +5,8 @@
     "architect_auditor": "Antigravity (Gemini)",
     "lead_engineer": "Codex"
   },
-  "current_version": "v3.0.1",
-  "git_head": "e6c1e70",
+  "current_version": "v4.0.0",
+  "git_head": "523a164",
   "live_endpoints": {
     "render_cloud": "https://sporttery-quant-pro.onrender.com",
     "local_server": "http://127.0.0.1:5058/"
@@ -32,40 +32,105 @@
     "id": "M4-CODEX-IMPLEMENTATION",
     "title": "按已冻结契约 docs/SPEC_V4_0.md 执行 v4.0 工程开发、五年库样本外回测与自动化验收",
     "spec_file": "docs/SPEC_V4_0.md",
-    "status": "SPEC_FROZEN_READY_FOR_CODEX",
-    "assigned_to": "Codex (Lead Engineer)",
-    "red_team_reviewer": "Antigravity (Gemini)"
+    "status": "LOCAL_VERIFIED_PENDING_RED_TEAM",
+    "assigned_to": "Antigravity (Gemini)",
+    "red_team_reviewer": "Antigravity (Gemini)",
+    "push_approved": false
   },
   "roadmap_v4_backlog": [
     {
       "id": "P0-1",
       "priority": "P0",
       "title": "真主力伤停 vs 纸面零出场老伤号去重与战力折损量化",
-      "rationale": "基于 getInjurySuspensionV1 的 appearanceCnt / startedMatchCnt 自动剔除 0 首发长期老伤号并合并同球员伤+停重复项，识别全勤门将/核心后腰/主力前锋缺阵带来的真实攻防折损（需在历史或前瞻样本验证不劣化）"
+      "rationale": "基于 getInjurySuspensionV1 的 appearanceCnt / startedMatchCnt 自动剔除 0 首发长期老伤号并合并同球员伤+停重复项，识别全勤门将/核心后腰/主力前锋缺阵带来的真实攻防折损（需在历史或前瞻样本验证不劣化）",
+      "status": "LOCAL_IMPLEMENTED_PENDING_RED_TEAM"
     },
     {
       "id": "P0-2",
       "priority": "P0",
       "title": "比分结构、双方进球率（BTTS）与『一球卡盘/让平』分布校准",
-      "rationale": "突破单一10场均值泊松限制，提取主客队逐场得分/失球连续性与同主客一球净胜特征，提升让球胜平负（尤其 2:1 / 1:0 让平）及半全场节奏刻画精度"
+      "rationale": "突破单一10场均值泊松限制，提取主客队逐场得分/失球连续性与同主客一球净胜特征，提升让球胜平负（尤其 2:1 / 1:0 让平）及半全场节奏刻画精度",
+      "status": "LOCAL_IMPLEMENTED_PENDING_RED_TEAM"
     },
     {
       "id": "P0-3",
       "priority": "P0",
       "title": "『豪门低赔暗雷预警』与玩家实战风格化辅助（告别无脑推1.30蚊子肉）",
-      "rationale": "专门标记低赔大热但同赔历史/主客交锋/主力伤停存疑的假强队暗雷，并提供适配『小注搏高倍容错 / 让球价值博弈』的分层辅助与风险拆解"
+      "rationale": "专门标记低赔大热但同赔历史/主客交锋/主力伤停存疑的假强队暗雷，并提供适配『小注搏高倍容错 / 让球价值博弈』的分层辅助与风险拆解",
+      "status": "LOCAL_IMPLEMENTED_PENDING_RED_TEAM"
     },
     {
       "id": "P1-1",
       "priority": "P1",
       "title": "脱离本机常开的云端全自动赛程采集方案（Plan A 合规轻量中继 / Plan B 定时推送）",
-      "rationale": "解决 Render 海外节点直连体彩受限导致午间新开盘场次依赖本机刷新的体验痛点"
+      "rationale": "解决 Render 海外节点直连体彩受限导致午间新开盘场次依赖本机刷新的体验痛点",
+      "status": "LOCAL_PROBE_ONLY_CLOUD_NOT_RUN"
     }
   ],
   "last_handoff": {
-    "timestamp": "2026-12-26T14:38:00+08:00",
-    "from_agent": "Antigravity (Gemini)",
-    "to_agent": "Codex",
-    "summary": "负责人已批准启动 v4.0（gogogo）。Antigravity 已完成开源合规对标（更新 THIRD_PARTY_NOTICES.md，规避 GPL-3.0 的 goalmodel，借鉴 MIT penaltyblog 二元泊松与首发率折损思想）、完成 20,194 场五年库与 DEV/VALID 实证预验证（证实 HHAD 让平被旧 Power 去水低估 4~5%，新公式在 VALID 样本外将 HHAD Brier 降低 0.00449，且今日伤停含 25.4% 零首发噪音），并正式冻结 docs/SPEC_V4_0.md。工作区已干净提交，请 Codex 严格按 docs/SPEC_V4_0.md 第五节 DoD 清单执行编码与回测，完成后交回 Antigravity 红队验收（未获负责人批准前勿执行 git push）。"
-  }
+    "timestamp": "2026-12-26T14:59:56+08:00",
+    "from_agent": "Codex",
+    "to_agent": "Antigravity (Gemini)",
+    "summary": "M4 已按冻结规格在本地实现。实跑 40 项单测、账本 UI、Edge 双尺寸六页和回放数值门槛通过。区间跨零，伤停无同期历史验证。请独立核审并报负责人批准，未经双重批准不推送。",
+    "code_commit": "523a164",
+    "local_tag": "v4.0.0",
+    "changed_files": [
+      ".github/workflows/sporttery-sync.yml",
+      "app.py",
+      "backend/cloud_cron_sync.py",
+      "backend/daily.py",
+      "backend/decision.py",
+      "backend/enrichment.py",
+      "backend/fusion.py",
+      "backend/history_db.py",
+      "backend/injury_impact.py",
+      "backend/observatory.py",
+      "backend/quant_engine.py",
+      "backend/relay.py",
+      "backend/trap_radar.py",
+      "reports/v4-desktop.png",
+      "reports/v4-injury.png",
+      "reports/v4-mobile-line.png",
+      "reports/v4-mobile.png",
+      "reports/v4-track.png",
+      "reports/v4_hhad_validation.json",
+      "research/browser.cjs",
+      "research/test_relay.py",
+      "research/test_workbench.py",
+      "research/v4_validation.py",
+      "scripts/install_auto_sync_task.ps1",
+      "static/app.js",
+      "static/daily.js",
+      "static/index.html",
+      "static/research.js",
+      "static/styles.css",
+      "static/sw.js",
+      "study-20261225/bootstrap-5y.gz",
+      "study-20261225/bootstrap-live.json.gz",
+      "project_state.json",
+      "docs/HANDOFF_LEDGER.md",
+      "CHANGELOG.md",
+      "工作日志.md",
+      "reports/周报-2026-12-25.md"
+    ],
+    "verification": {
+      "python -B -m research.v4_validation": {
+        "report": "reports/v4_hhad_validation.json",
+        "unchanged": 19,
+        "dev": "200 HHAD Brier 0.640753 / 让平 ECE 0.036814 / HAD Δ0",
+        "valid": "77 HHAD Brier 0.641037 / 让平 ECE 0.025876 / HAD Δ0，另有一场退款"
+      },
+      "python -W default -B -m unittest research.test_workbench research.test_relay": "40 OK",
+      "python -B -m research.ui_ledger": "6 笔，92.83，重导 +0，模拟为空",
+      "node research/browser.cjs": "app.py 127.0.0.1:15058 隔离运行。26 场，6 页各 1366 / 390，错误 0",
+      "python -B -m backend.cloud_cron_sync": "缺私钥 skipped。独立本机五接口 + 临时签名验签 12.8 秒，拦截外发。"
+    },
+    "blockers": [
+      "未验证海外网络及 Render 实收耗时",
+      "未注册任务，未运行 GitHub Actions",
+      "WB-20261226-1228 保持封存，待原定时间复核"
+    ]
+  },
+  "git_head_scope": "最后一笔工程与测试证据提交。交接文档提交用本地标签 v4.0.0 定位。未发布。",
+  "live_version": "v3.0.1（据上次交接，未重新核验远端）"
 }
