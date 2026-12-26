@@ -112,3 +112,26 @@ Codex → Antigravity（独立红队）。本地代码和证据 `523a164`，交�
     3. 实测单次无状态直推 Render：输出 `confirmed 27`，线上 `latest_feed` 即刻刷新为 `2026-12-26T15:34:02+08:00`。
 - **下一阶段前置待办**：
   - 本周末保持黑盒观察，待 `2026-12-28`（周一清晨全部周末赛事完赛后），对照 `study-20261225/weekend-benchmark-20261226T1228.json` 逐场复盘负责人 5串1 实单、`v3.0` 基线与 `v4.0.0` 排雷/让球校准的实际表现。
+
+
+---
+
+## [2026-12-26T19:14:00+08:00] 节点 `M4.1-SPEC-FREEZE` · 响应负责人极简降噪指令，冻结 `SPEC_V4_1_SIMPLE_UI`（交接 Codex）
+- **执行方**：Antigravity (Gemini)
+- **交接对象**：Codex（前端重构实现 / 浏览器自动化验收更新）
+- **负责人实战反馈与审批指令（Human-in-the-Loop）**：
+  1. 负责人指出：`v4.0.0` 前台界面内容依然过于复杂，大量专业术语、概率条、同赔大表与证据核验不应堆在首页，应统一集中到后台功能板块；首页应直接、简明地给出 **本日推荐、热门避雷、以及其余全玩法（胜平负/让球/总进球/比分/半全场）的推测**，把证据判断统一收起来。
+  2. 负责人审阅交互原型后明确批示 **`是的，A`**：按《工作规范.md》标准双智能体流程，由 Antigravity 冻结 `v4.1.0` 契约并交接 Codex 开发，随后由 Antigravity 红队验收后再部署上线。
+- **本次新建/改动文件（仅契约与状态账本，未改业务代码、未对外推送）**：
+  - 新建并冻结 `docs/SPEC_V4_1_SIMPLE_UI.md`（状态：`FROZEN_FOR_IMPLEMENTATION`）
+  - 更新 `project_state.json`（激活里程碑 `M4.1-CODEX-SIMPLE-UI`）
+  - 更新 `docs/HANDOFF_LEDGER.md`（本记录）
+- **留给下一棒（Codex）的执行清单与硬约束**：
+  1. 开工前先读 `工作规范.md`、`AGENTS.md`、`project_state.json` 与 `docs/SPEC_V4_1_SIMPLE_UI.md`。
+  2. **后端零改动红线**：不修改 `backend/` 任何模型权重或概率公式，不触碰 `study-20261225/` 下 19 份封存文件与周末黑盒基准 `weekend-benchmark-20261226T1228.json`。
+  3. 按 `docs/SPEC_V4_1_SIMPLE_UI.md` 重构 `static/{index.html,daily.js,research.js,app.js,styles.css,sw.js}`（版本升为 `v4.1.0`）：
+     - 顶栏 `#mainNav` 严格收敛为 **3 个按钮**（`⚽ 今日方案`、`🎯 模拟选单`、`🗄️ 数据与后台`）；
+     - 首页 `#tab-plans` 零算法黑话，直观展示 **① 本日精选推荐 + ② 今日热门避雷（含带赔率替代防冷方向）+ ③ 今日各场全五玩法推测速览（含 `⚡防让平` 金标与 `后台依据 ↗` 一键穿透）**；
+     - `#tab-backoffice` 内部用 `#backofficeNav` 统一收纳 **单场证据与深度数据（`scout`）、五年回测与验证（`backtest`）、模拟账本（`ledger`）、模型参数（`settings`）、个人实账（`personal`）**，保留全部既有 DOM ID 与云端只读保护。
+  4. 同步更新 `research/ledger.cjs`（先点 `[data-tab="backoffice"]` 再进 `personal` / `ledger`）与 `research/browser.cjs`（新增首页零黑话正则断言、3 顶栏断言、全五玩法渲染断言、前后台 `后台依据 ↗` 联动断言，以及 `1366px` / `390px` 全视图零溢出检查）。
+  5. 实测通过 `python -W default -B -m unittest research.test_workbench research.test_relay`（40 项 OK）、`python -B -m research.ui_ledger` 与 `node research/browser.cjs` 后，完成本地干净 Git 提交并更新账本，**停在本地等待 Antigravity 红队审查与负责人批准上线（禁止直接 `git push`）**。
