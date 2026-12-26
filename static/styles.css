@@ -634,3 +634,19 @@ summary,a{color:#6ee7b7;cursor:pointer}
 .inj-chip small{color:var(--muted);margin-left:5px}
 .inj-chip.inj-susp{border-color:rgba(245,158,11,0.65);background:rgba(245,158,11,0.14)}
 @media(max-width:720px){.inj-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* v4 evidence cards */
+.trap-strip{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0;padding:12px;border-radius:12px;background:#2c251c;border:1px solid #725127;color:#ffda91}
+.trap-strip button{flex:1 1 190px;min-width:0;text-align:left;font:inherit;color:#fff;background:#191f20;border:1px solid #635134;border-radius:8px;padding:9px;cursor:pointer}
+.trap-strip small,.line-stats b{display:block;margin-top:4px}
+.trap-strip small{line-height:1.5;color:#d7ddd3}
+.trap-high,.inj-chip.tier-core{color:#ffb3ac;background:#411f24}
+.trap-mid,.inj-chip.tier-rotation{color:#ffda91;background:#392f18}
+.inj-chip.tier-ghost,.ghost{color:#bfc9ce}
+.ghost,.cover-compare,.line-view{padding:10px 0;font-size:13px;line-height:1.75;overflow-wrap:anywhere}
+.line-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
+.line-stats span{background:#103e32;padding:8px 2px;border-radius:8px;text-align:center;color:#d5fbe4}
+.line-stats b{font-size:16px;color:#78edba}
+.inj-side,.combo-card,.combo-odds,.combo-tag,.combo-top{min-width:0;overflow-wrap:anywhere}
+.combo-top{flex-wrap:wrap}
+@media(max-width:440px){.line-stats span{font-size:11px}.line-stats b{font-size:13px}.trap-strip button{flex-basis:100%}}

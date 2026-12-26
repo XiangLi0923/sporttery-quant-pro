@@ -46,7 +46,9 @@ if os.environ.get("RENDER")=="true" and os.environ.get("SQ_SKIP_HYDRATE")!="1":
 limits={"w_market":(.1,.8),"w_same_odds":(0,.35),"w_strength_5y":(0,.35),"w_poisson":(.05,.6),"w_form":(0,.4),"w_odds_move":(0,.3),"w_intel":(0,.3),"dc_rho":(-.18,.06),"home_advantage":(1,1.3),"ht_goal_share":(.38,.50)}
 def config():
     cfg=db.get_config()
-    return {k:cfg[k] for k in limits}
+    response={k:cfg[k] for k in limits}
+    response["w_starter_inj"]=max(0.,min(1.,float(os.environ.get("SQ_W_STARTER_INJ","1"))))
+    return response
 
 @app.get("/healthz")
 def healthz():

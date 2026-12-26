@@ -5,6 +5,8 @@ from contextlib import closing
 from datetime import datetime,timedelta
 from functools import lru_cache
 from . import observatory as obs, fusion, history_db as hdb
+from .trap_radar import radar
+from .optimizer import evaluate_ticket
 from .decision import choose, result, VERSION
 from research.collect import TZ, STUDY, read
 
@@ -71,64 +73,66 @@ def tally(db):
 
 
 def build_weekend_combos(matches,now):
-    """Build transparent 2x1 simulation reference portfolios with explicit hit/miss risk & EV."""
-    eligible=[]
+    """One leg per match, no stake suggestions. Compare sub-ticket unions exactly."""
+    eligible = []
     for m in matches:
-        r=m.get('review') or {}
-        ko=datetime.fromisoformat(r['scheduled'])
-        latest=datetime.fromisoformat(r['latest'])
-        if ko<=now or latest+timedelta(hours=72)<=now or r.get('conflicts'):
-            continue
-        eligible.append(m)
-    if len(eligible)<2:
-        return []
+        r = m["review"]
+        latest = datetime.fromisoformat(r["latest"])
+        if (latest <= now < min(datetime.fromisoformat(r["scheduled"]), latest+timedelta(hours=24))
+                and not r.get("conflicts") and m.get("fusion")):
+            eligible.append(m)
 
-    def _cand(m,mode):
-        opts=[]
-        for pool in ('HAD','HHAD'):
-            pf=(m.get('pool_flags') or {}).get(pool) or {}
-            if pf.get('status')!='Selling' or not pf.get('all_up'):
+    def candidates(m, mode):
+        trap = m.get("trap") or {}
+        inj = (m.get("fundamentals") or {}).get("injuries") or {}
+        if mode == "anchor" and (trap.get("level") == "HIGH" or
+                any((inj.get(s+"_summary") or {}).get("key_gk_out") for s in ("home", "away"))):
+            return
+        for pool in ("HAD", "HHAD"):
+            flags = m["pool_flags"].get(pool) or {}
+            if flags.get("status") != "Selling" or not flags.get("all_up"):
                 continue
-            for o in (m.get('analysis',{}).get('pools',{}).get(pool) or []):
-                if o.get('odds',0)>1.01 and 0<o.get('model_prob',0)<1:
-                    opts.append(o)
-        if not opts:
-            return None
-        if mode=='anchor':
-            had_opts=[o for o in opts if o['pool']=='HAD']
-            pool_src=had_opts if had_opts and max(x['model_prob'] for x in had_opts)>=0.53 else opts
-            return max(pool_src,key=lambda x:(x['model_prob'],x['ev']))
-        if mode=='balanced':
-            valid=[o for o in opts if o['model_prob']>=0.48] or opts
-            return max(valid,key=lambda x:(0.62*x['model_prob']+0.38*(1.0+x['ev'])))
-        if mode=='upside':
-            hi=[o for o in opts if o['odds']>=1.90 and o['model_prob']>=0.30]
-            return max(hi,key=lambda x:(x['ev'],x['model_prob'])) if hi else None
-        return None
+            if pool == "HHAD" and not m["fusion"].get("hhad_weights"):
+                continue
+            if pool == "HHAD":
+                ticks = (m.get("odds_history") or {}).get("hhadList") or []
+                if not ticks or not timedelta(0) <= now - obs.stamp(ticks[-1]) < timedelta(hours=24):
+                    continue
+            for o in m["analysis"]["pools"].get(pool) or []:
+                if not 0 < o["model_prob"] < 1 or o["odds"] <= 1:
+                    continue
+                if mode == "value" and pool != "HHAD":
+                    continue
+                if mode == "upside":
+                    cold = pool == "HAD" and o["code"] == "D" and trap.get("level") in ("HIGH", "MEDIUM")
+                    narrow = (pool == "HHAD" and o["code"] == "D" and abs(m["goal_line"]) == 1
+                              and m["fusion"]["btts_index"] > .50)
+                    edge = inj.get("net_home_advantage", 0)
+                    advantage = abs(edge) >= 1 and o["code"] == ("H" if edge > 0 else "A")
+                    if o["odds"] < 1.90 or not (cold or narrow or advantage):
+                        continue
+                yield o
 
     def _pack(key,tag,title,subtitle,pair):
-        (m1,o1),(m2,o2)=pair
-        comb_odds=round(float(o1['odds'])*float(o2['odds']),2)
-        hit_p=round(float(o1['model_prob'])*float(o2['model_prob']),4)
-        miss_p=round(max(0.0,1.0-hit_p),4)
-        ev=round(hit_p*comb_odds-1.0,4)
+        legs = [o for _, o in pair]
+        passes = [f"{len(legs)}x1"]
+        ticket = evaluate_ticket(legs, passes)
+        cover = evaluate_ticket(legs, ["3x4"]) if len(legs) == 3 else None
         return dict(
-            key=key,tag=tag,title=title,subtitle=subtitle,
-            pass_types=['2x1'],
-            combined_odds=comb_odds,
-            return_2yuan=round(2.0*comb_odds,2),
-            hit_prob=hit_p,
-            miss_prob=miss_p,
-            expected_ev=ev,
-            risk_warning=('存在 '+f'{miss_p*100:.1f}%'+' 未全中风险；受双场叠加抽水影响理论EV为负，绝非稳赚，仅供模拟对照'
-                          if ev<0 else
-                          '存在 '+f'{miss_p*100:.1f}%'+' 未全中风险；足球临场波动大，绝非必中，仅供模拟对照'),
-            legs=[o1,o2],
+            key=key,tag=tag,title=title,subtitle=subtitle,pass_types=passes,
+            combined_odds=ticket["effective_odds"],return_2yuan=ticket["max_return"],
+            hit_prob=ticket["expected_prob"],miss_prob=round(1-ticket["expected_prob"],4),
+            expected_ev=ticket["expected_ev"],cover=cover,
+            risk_warning="按比赛独立估算，含赔率折损。命中不代表盈利，仅供模拟。",
+            legs=legs,
             leg_summaries=[
                 dict(match_id=m['match_id'],match_num=m['match_num'],league=m['league'],
                      business_date=m['business_date'],kickoff=f"{m['match_date'][5:]} {m['match_time'][:5]}",
                      home_team=m['home_team'],away_team=m['away_team'],
                      home_rank=m.get('home_rank'),away_rank=m.get('away_rank'),
+                     n_eff=(m['fusion']['same_odds_detail'].get('hhad_same_line',{})
+                            if o['pool']=='HHAD' else m['fusion']['same_odds_detail']).get('n_eff',0),
+                     trap=(m.get("trap") or {}).get("level"),
                      pool=o['pool'],label=o['label'],odds=o['odds'],
                      prob=round(float(o['model_prob']),4),ev=round(float(o['ev']),4))
                 for m,o in pair
@@ -136,49 +140,17 @@ def build_weekend_combos(matches,now):
         )
 
     combos=[]
-    used_signatures=set()
-
-    # 1. Highest joint hit-probability 2x1 across active board
-    anchors=[(m,_cand(m,'anchor')) for m in eligible]
-    anchors=[(m,o) for m,o in anchors if o]
-    anchors.sort(key=lambda x:(x[1]['model_prob'],x[1]['ev']),reverse=True)
-    if len(anchors)>=2:
-        pair1=anchors[:2]
-        sig1=tuple(sorted((m['match_id'],o['pool'],o['code']) for m,o in pair1))
-        used_signatures.add(sig1)
-        combos.append(_pack('anchor_2x1','稳健双核','高胜率强胆 2串1','跨场最高融合命中率锚点组合',pair1))
-
-    # 2. First active sales-day efficiency 2x1 (same-day quick resolution)
-    first_day=min(m['business_date'] for m in eligible)
-    day_cands=[(m,_cand(m,'balanced')) for m in eligible if m['business_date']==first_day]
-    day_cands=[(m,o) for m,o in day_cands if o]
-    day_cands.sort(key=lambda x:(0.62*x[1]['model_prob']+0.38*(1.0+x[1]['ev'])),reverse=True)
-    for i in range(len(day_cands)):
-        for j in range(i+1,len(day_cands)):
-            cand_pair=[day_cands[i],day_cands[j]]
-            sig=tuple(sorted((m['match_id'],o['pool'],o['code']) for m,o in cand_pair))
-            if sig not in used_signatures:
-                used_signatures.add(sig)
-                combos.append(_pack('sameday_2x1',f'{first_day[5:]} 当日','当日精选效率 2串1','兼顾首日完赛、胜率与赔率折损',cand_pair))
-                break
-        if len(combos)>=2 or any(c['key']=='sameday_2x1' for c in combos):
-            break
-
-    # 3. Lowest vigorish-loss / higher-payout 2x1 (odds >= 1.90 legs)
-    ups=[(m,_cand(m,'upside')) for m in eligible]
-    ups=[(m,o) for m,o in ups if o]
-    ups.sort(key=lambda x:(x[1]['ev'],x[1]['model_prob']),reverse=True)
-    for i in range(len(ups)):
-        for j in range(i+1,len(ups)):
-            cand_pair=[ups[i],ups[j]]
-            sig=tuple(sorted((m['match_id'],o['pool'],o['code']) for m,o in cand_pair))
-            if sig not in used_signatures:
-                used_signatures.add(sig)
-                combos.append(_pack('value_2x1','高赔博弈','低抽水让球博弈 2串1','全盘赔率折损最小的中高赔模拟单',cand_pair))
-                break
-        if any(c['key']=='value_2x1' for c in combos):
-            break
-
+    for mode, size, tag, title, subtitle in (
+        ("anchor", 2, "排雷稳胆", "排雷稳胆 · 2串1", "剔除高危与一门缺阵，再按模型概率排序"),
+        ("value", 2, "让球价值", "让球 / 卡盘价值 · 2串1", "三项让球按理论 EV 排序，仍可能为负"),
+        ("upside", 3, "小注高倍博弈", "3串1 与 3串4 对照", "冷平、一球让平或伤停差异，比较容错代价"),
+    ):
+        def rank(o):
+            return (o["model_prob"], o["ev"]) if mode == "anchor" else (o["ev"], o["model_prob"])
+        pairs = [(m, max(candidates(m, mode), key=rank, default=None)) for m in eligible]
+        pairs = sorted((pair for pair in pairs if pair[1]), key=lambda pair: rank(pair[1]), reverse=True)
+        if len(pairs) >= size:
+            combos.append(_pack(f"{mode}_{size}x1",tag,title,subtitle,pairs[:size]))
     return combos
 
 
@@ -200,6 +172,8 @@ def attach(data,now=None):
         feed=db.execute('SELECT body FROM feeds WHERE at=? ORDER BY id DESC LIMIT 1',(stamp,)).fetchone()
         leagues={r.get('matchId'):r.get('leagueId') for r in obs.listed(json.loads(feed[0]))} if feed else {}
         for m in data['matches']:
+            if fresh and m['pool_flags']['HAD']['status']=='Selling' and now < datetime.fromisoformat(m['review']['scheduled']):
+                m['trap']=radar(m)
             groups[m['business_date']].append(live_row(m,leagues.get(m['match_id']),now,fresh))
         for day,rows in groups.items():
             d=choose(rows)

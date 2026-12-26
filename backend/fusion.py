@@ -23,6 +23,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from . import history_db as hdb
+from .injury_impact import adjustments
+from .quant_engine import build_bvp_dc_score_matrix, power_devig
 from .quant_engine import (
     ALL_CRS_KEYS,
     HAD_LABELS,
@@ -213,6 +215,43 @@ def _fit_lambdas_to_had(
     return mu * best_share, mu * (1.0 - best_share)
 
 
+def hhad_anchor(options):
+    odds = {o["code"]: float(o["odds"]) for o in options}
+    if set(odds) != set("HDA") or min(odds.values()) <= 1:
+        return None
+    power = power_devig(odds)[0]
+    total = sum(1 / v for v in odds.values())
+    return {k: .75 / odds[k] / total + .25 * power[k] for k in "HDA"}
+
+
+def btts_index(fundamentals, same):
+    # Convert each goal mean to the probability of scoring at least once.
+    rates = []
+    goals = fundamentals.get("goals_10") or {}
+    for key in ("home_ga", "away_gf"):
+        try:
+            mean = float(goals[key])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if 0 <= mean <= 20:
+            rates.append(1 - np.exp(-mean))
+    historical = same.get("score_structure", {}).get("btts_rate")
+    if historical is not None:
+        rates.append(historical)
+    return float(np.mean(rates)) if rates else .5
+
+
+def calibrated_hhad(anchor, line, surface):
+    # Applying trust to the historical capacity ONCE is equivalent to using
+    # .72 market + .18 already-shrunk history + .10 score probability.
+    n = line.get("n_eff", 0.) if line.get("raw_probs") else 0.
+    empirical = .18 * n / (n + 80.)
+    weights = dict(market=.90-empirical, history=empirical, score=.10)
+    raw = line.get("raw_probs") or anchor
+    return ({k: weights["market"] * anchor[k] + empirical * raw[k] + .10 * surface[k]
+             for k in "HDA"}, weights)
+
+
 def enrich_match_with_fusion(
     m: Dict[str, Any],
     league_id: int,
@@ -243,6 +282,7 @@ def enrich_match_with_fusion(
     is_single = bool(m.get("pool_flags", {}).get("HAD", {}).get("single", False))
     before_date = min(str(cutoff_date)[:10], str(m.get("business_date") or cutoff_date)[:10], str(m.get("match_date") or cutoff_date)[:10])
 
+    anchor_hh = hhad_anchor(m["analysis"]["pools"].get("HHAD") or [])
     so = hdb.query_same_odds(
         had_odds,
         before_date=before_date,
@@ -251,6 +291,7 @@ def enrich_match_with_fusion(
         league_id=int(league_id or 0),
         params=k_params,
         include_samples=True,
+        hhad_market=anchor_hh,
         db_path=db_path,
     )
     st = hdb.causal_strength_prediction(
@@ -316,10 +357,30 @@ def enrich_match_with_fusion(
     ht_share = float(cfg.get("ht_goal_share", 0.44))
     fused_had_map = {"H": fused_had[0], "D": fused_had[1], "A": fused_had[2]}
     lh_f, la_f = _fit_lambdas_to_had(fused_had_map, mu_fused, rho=rho)
-    mat_f = build_dc_score_matrix(lh_f, la_f, rho=rho)
+    fundamentals = m.get("fundamentals") or {}
+    impact = fundamentals.get("injuries") or {}
+    dh, da = adjustments(impact, cfg.get("w_starter_inj", 1.))
+    if dh or da:
+        before = matrix_to_had(build_dc_score_matrix(lh_f, la_f, rho=rho))
+        lh_f, la_f = lh_f * (1 + dh), la_f * (1 + da)
+        after = matrix_to_had(build_dc_score_matrix(lh_f, la_f, rho=rho))
+        delta = {k: after[k] - before[k] for k in before}
+        scale = min([1., .035 / max(1e-12, max(map(abs, delta.values())))] +
+                    [fused_had_map[k] / -d for k, d in delta.items() if d < 0])
+        fused_had_map = {k: fused_had_map[k] + scale * delta[k] for k in "HDA"}
+        fused_had = [fused_had_map[k] for k in "HDA"]
+        probs_block["fusion"]["HAD"] = fused_had
+    index = btts_index(fundamentals, so)
+    shared = min(.35 * min(lh_f, la_f), max(.02, min(.16, .05 + .06 * (index - .50))))
+    mat_f = build_bvp_dc_score_matrix(lh_f, la_f, shared)
 
     # Blend 5-pool probability surfaces with market anchor for non-HAD pools
     hhad_dc_f = matrix_to_hhad(mat_f, gline)
+    line = so.get("hhad_same_line", {})
+    hh_weights = None
+    if anchor_hh:
+        hhad_dc_f, hh_weights = calibrated_hhad(anchor_hh, line, hhad_dc_f)
+        probs_block["fusion"]["HHAD"] = [hhad_dc_f[k] for k in "HDA"]
     ttg_dc_f = matrix_to_ttg(mat_f)
     crs_dc_f = matrix_to_crs(mat_f)
     hafu_dc_f = build_hafu_probs(lh_f, la_f, ht_share=ht_share, rho=rho)
@@ -335,7 +396,7 @@ def enrich_match_with_fusion(
         "CRS": crs_dc_f,
         "HAFU": hafu_dc_f,
     }
-    mkt_blend = {"HAD": 0.0, "HHAD": 0.50, "TTG": 0.52, "CRS": 0.48, "HAFU": 0.50}
+    mkt_blend = {"HAD": 0.0, "HHAD": 0.0, "TTG": 0.52, "CRS": 0.48, "HAFU": 0.50}
 
     for pcode, opts in (analysis.get("pools") or {}).items():
         if not opts or pcode not in pool_surfaces:
@@ -345,6 +406,8 @@ def enrich_match_with_fusion(
         raw_p = {}
         for opt in opts:
             c = opt["code"]
+            if pcode == "HHAD" and anchor_hh:
+                opt["market_prob"] = anchor_hh[c]
             p_m = float(opt["market_prob"])
             p_s = float(surf.get(c, p_m))
             raw_p[c] = p_s if pcode == "HAD" else ((1.0 - anchor) * p_s + anchor * p_m)
@@ -379,7 +442,10 @@ def enrich_match_with_fusion(
     review["uncertainty"] = 1.0 - max(fused_had)
 
     m["fusion"] = {
-        "version": spec.get("version", "fusion-5y-v1"),
+        "version": "v4.0.0",
+        "injury_adjustment": {"available": bool(impact.get("available")), "home": dh, "away": da},
+        "hhad_weights": hh_weights, "hhad_market": anchor_hh,
+        "btts_index": index, "lambda3": shared,
         "before_date": before_date,
         "corpus_size": so.get("corpus_before", 0),
         "weights_base": {
@@ -409,6 +475,8 @@ def enrich_match_with_fusion(
             "lam_a": st.get("lam_a"),
         },
         "same_odds_detail": {
+            "hhad_same_line": line,
+            "score_structure": so.get("score_structure", {}),
             "available": so.get("available", False),
             "n_eff": so.get("n_eff", 0.0),
             "trust": so.get("trust", 0.0),

@@ -30,6 +30,76 @@ def _synthetic_fixture():
         hafu={**{k:'5.00' for k in ('hh','hd','ha','dh','dd','da','ah','ad','aa')},'goalLine':'','updateDate':'2026-12-25','updateTime':'10:00:00'},
     )
 
+class V4(unittest.TestCase):
+    def test_starters_unique_and_bench(self):
+        from backend.injury_impact import injury_impact, adjustments
+        a = dict(name=" GK ", no=" 9", apps=12, starts=12, pos="门将", kind="伤停")
+        rows = [a, dict(a,name="gk",kind="停赛",starts=8),dict(a,name="bench",starts=0,apps=2),
+                dict(a,name="rot",starts=0,apps=3)]
+        impact = injury_impact(dict(injuries=dict(home=rows,away=[])),dict(home=dict(played=8)))
+        h = impact["home_summary"]
+        self.assertEqual((impact["total_raw"],impact["total_effective"],impact["ghost_filtered"]),(4,2,1))
+        self.assertEqual((h["team_played"],h["core"][0]["kind"],len(h["rotation"])),(12,"伤停+停赛",1))
+        self.assertAlmostEqual(h["core"][0]["weight"],1.4*1.08)
+        self.assertEqual(h["ghost"][0]["weight"],0.)
+        self.assertEqual(adjustments(impact,0),(0.,0.))
+        self.assertEqual(adjustments(injury_impact()),(0.,0.))
+        self.assertEqual(rows[0]["kind"],"伤停")
+
+    def test_rounds_and_bounds(self):
+        from backend.injury_impact import injury_impact, adjustments
+        rows=[dict(name=str(i),no=i,apps=3,starts=3,pos="GK",kind="停赛") for i in range(10)]
+        detail=dict(injuries=dict(home=rows,away=[]))
+        short=injury_impact(detail)
+        long=injury_impact(detail,dict(home=dict(played=23)))
+        self.assertTrue(short["home_summary"]["key_gk_out"])
+        self.assertFalse(long["home_summary"]["core"])
+        self.assertEqual(short["net_home_advantage"],-4.)
+        self.assertAlmostEqual(adjustments(short)[1],.07)
+        self.assertLess(adjustments(short)[0],0.)
+
+    def test_bvp_market_and_shrinkage(self):
+        from backend.quant_engine import build_bvp_dc_score_matrix, build_dc_score_matrix
+        import numpy as np
+        for pair in ((0,0),(0,1),(1.62,1.21),(4.3,.21)):
+            a=build_bvp_dc_score_matrix(*pair)
+            self.assertAlmostEqual(a.sum(),1.)
+            self.assertTrue((a>=0).all())
+        self.assertTrue(np.allclose(build_dc_score_matrix(1,2,-.07),build_bvp_dc_score_matrix(1,2,0)))
+        market=fusion.hhad_anchor([dict(code=k,odds=v) for k,v in zip("HDA",[2,3,4])])
+        self.assertAlmostEqual(sum(market.values()),1)
+        _,weights=fusion.calibrated_hhad(market,{},market)
+        self.assertAlmostEqual(weights["market"],.9)
+        _,weights=fusion.calibrated_hhad(market,dict(n_eff=80,raw_probs=market),market)
+        self.assertAlmostEqual(weights["history"],.09)
+
+    def test_radar_thresholds(self):
+        from backend.trap_radar import radar
+        opts=[dict(code=k,odds=v,market_prob=.6) for k,v in zip("HDA",[4,3,1.68])]
+        same=dict(cohorts=dict(all=dict(n=30,rates=[.2,.22,.58])))
+        m=dict(analysis=dict(pools=dict(HAD=opts)),away_team="乙",goal_line=1,
+               fusion=dict(same_odds_detail=same))
+        self.assertEqual(radar(m)["trap_score"],28)
+        m["analysis"]["pools"]["HHAD"]=[dict(code="D",model_prob=.245)]
+        self.assertEqual(radar(m)["level"],"HIGH")
+        same["cohorts"]["all"]["n"]=29
+        self.assertEqual(radar(m)["level"],"LOW")
+        opts[2]["odds"]=1.69
+        self.assertIsNone(radar(m))
+
+    def test_cover_and_anchor_exclusions(self):
+        from backend.optimizer import evaluate_ticket
+        legs=[dict(match_id=i,pool="HAD",code="D",odds=3,model_prob=.5,ev=.5) for i in range(3)]
+        self.assertEqual(evaluate_ticket(legs,["3x1"])["expected_prob"],.125)
+        self.assertEqual(evaluate_ticket(legs,["3x4"])["expected_prob"],.5)
+        now_dt=datetime.now(TZ)
+        rows=[dict(match_id=i,trap=dict(level="HIGH"),review=dict(latest=now_dt.isoformat(),
+                   scheduled=(now_dt+timedelta(hours=1)).isoformat()),fusion=dict(hhad_weights=None,btts_index=.5),
+                   analysis=dict(pools={"HAD":[leg]}),pool_flags=dict(HAD=dict(status="Selling",all_up=True)))
+              for i,leg in enumerate(legs[:2])]
+        self.assertEqual(daily.build_weekend_combos(rows,now_dt),[])
+
+
 class Workspace(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(dir=ROOT/'research')
@@ -45,6 +115,31 @@ class Workspace(unittest.TestCase):
         self.s=Mock()
         self.s.session.get.return_value.json.return_value=dict(success=True,value=dict(matchInfoList=[dict(subMatchList=[self.r])]))
         swap=patch.object(app,'client',self.s);swap.start();self.addCleanup(swap.stop)
+    def test_live_injury_limits_and_cutoff(self):
+        cut=datetime.now(TZ).replace(microsecond=0)
+        r=_synthetic_fixture()
+        for pool in ("had","hhad","ttg","crs","hafu"):
+            r[pool].update(updateDate=cut.date().isoformat(),updateTime=cut.strftime("%H:%M:%S"))
+        players=[dict(name=f"G{i}",no=i,pos="门将",apps=16,starts=16,kind="停赛") for i in range(6)]
+        def run(at,weight=1):
+            det=dict(observed_at=at.isoformat(),injuries=dict(home=players,away=[]))
+            m,_=o.observe(r,cut,[],[],{},False,det)
+            fusion.enrich_match_with_fusion(m,25,cut.date().isoformat(),dict(w_starter_inj=weight))
+            return m
+        current=run(cut)
+        off=run(cut,0)
+        for seconds in (1,-1501):
+            blocked=run(cut+timedelta(seconds=seconds))
+            self.assertFalse(blocked["fundamentals"]["injuries"]["available"])
+            self.assertEqual(blocked["fusion"]["components"]["fusion"],off["fusion"]["components"]["fusion"])
+        self.assertTrue(current["fundamentals"]["injuries"]["available"])
+        p=current["review"]["probabilities"]["fusion"]["HAD"]
+        q=off["review"]["probabilities"]["fusion"]["HAD"]
+        self.assertLess(p[0],q[0])
+        self.assertLessEqual(max(abs(x-y) for x,y in zip(p,q)),.03500001)
+        self.assertAlmostEqual(sum(p),1)
+        self.assertAlmostEqual(sum(current["review"]["probabilities"]["fusion"]["HHAD"]),1)
+
     def test_date_cross(self):
         self.assertEqual(str(sale(dict(matchDate='2026-12-21',matchNum='7001'))),'2026-12-20')
         self.assertEqual(o.deadlines(self.r)['T60'],o.kickoff(self.r)-timedelta(hours=1))
@@ -352,10 +447,18 @@ class Workspace(unittest.TestCase):
         # Query before 2025-06-10 must ONLY see the 30 matches from 2024-05-01 (100% home wins, 0 away wins)
         so_before=hdb.query_same_odds({'H':1.50,'D':3.80,'A':5.20},before_date='2025-06-10',goal_line=-1,single=True,league_id=25,db_path=tmp_hdb)
         self.assertEqual(so_before['corpus_before'],30)
+        line = so_before['hhad_same_line']
+        self.assertEqual(line['n'],30)
+        self.assertAlmostEqual(line['raw_probs']['H'],1)
+        self.assertEqual(so_before['score_structure']['top_hafu'][0][0], '胜胜')
+        for gl in (0,1):
+            other=hdb.query_same_odds({'H':1.50,'D':3.80,'A':5.20},'2025-06-10',goal_line=gl,db_path=tmp_hdb)
+            self.assertEqual(other['hhad_same_line']['n'],0)
         self.assertEqual(so_before['cohorts']['all']['counts'],[30,0,0])
         # Query after 2025-06-10 sees all 40 matches ([30, 0, 10])
         so_after=hdb.query_same_odds({'H':1.50,'D':3.80,'A':5.20},before_date='2025-06-11',goal_line=-1,single=True,league_id=25,db_path=tmp_hdb)
         self.assertEqual(so_after['corpus_before'],40)
+        self.assertGreater(so_after['hhad_same_line']['raw_probs']['A'],0)
         self.assertEqual(so_after['cohorts']['all']['counts'],[30,0,10])
         # Causal Elo strength before 2025-06-10 reflects 30 home wins (home_elo > away_elo)
         st=hdb.causal_strength_prediction(11,76,before_date='2025-06-10',db_path=tmp_hdb)

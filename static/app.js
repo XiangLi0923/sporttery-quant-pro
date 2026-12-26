@@ -487,7 +487,7 @@ async function evaluateSlip() {
     document.getElementById("slipMetrics").innerHTML = `
       <div class="metric-row"><span>总注数 / 模拟金额</span><strong>${r.bet_count} 注 × ${r.multiple}倍 · ¥${r.stake}</strong></div>
       <div class="metric-row"><span>单注最低返还 / 组合估算上限</span><strong class="text-gold">¥${r.min_return} ~ ¥${r.max_return}</strong></div>
-      <div class="metric-row"><span>组合命中估计（近似）</span><strong class="text-blue">${pct(r.expected_prob)}</strong></div>
+      <div class="metric-row"><span>至少中一注 / 全空</span><strong class="text-blue">${pct(r.expected_prob)} / ${pct(1-r.expected_prob)}</strong></div>
       <div class="metric-row"><span>组合数学期望 EV</span><strong class="${evCls}">${r.expected_ev >= 0 ? "+" : ""}${(r.expected_ev * 100).toFixed(1)}% (期望回报 ¥${r.expected_return})</strong></div>
     `;
   } catch (e) {

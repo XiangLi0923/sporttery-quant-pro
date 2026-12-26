@@ -2,7 +2,7 @@
 from collections import Counter
 from math import isfinite
 
-VERSION = 'daily-2'
+VERSION = 'daily-4.0.0'
 LABELS = ['主胜','平局','客胜']
 
 

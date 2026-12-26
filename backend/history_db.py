@@ -463,13 +463,14 @@ def _load_corpus(db_path: Optional[Path] = None) -> Dict[str, Any]:
             _CORPUS_CACHE[key] = empty
         return empty
 
-    with closing(connect_history(target)) as cx:
+    with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as cx:
+        cx.row_factory = sqlite3.Row
         rows = cx.execute(
             """
             SELECT match_id, match_date, sale_date, match_num, league_id, league_name,
                    home_team_id, home_team, away_team_id, away_team,
                    had_h, had_d, had_a, mkt_h, mkt_d, mkt_a,
-                   goal_line, single, ft_home, ft_away, outcome, total_goals
+                   goal_line, single, ft_home, ft_away, outcome, total_goals, ht_home, ht_away
             FROM matches_5y
             WHERE outcome IS NOT NULL
             ORDER BY match_date ASC, match_id ASC
@@ -560,6 +561,9 @@ def _load_corpus(db_path: Optional[Path] = None) -> Dict[str, Any]:
         "gline": gline_arr,
         "single": single_arr,
         "goals": goals_arr,
+        "margin": np.array([r["ft_home"] - r["ft_away"] for r in had_rows]),
+        "half": np.array([np.sign(r["ht_home"] - r["ht_away"]) if
+                          r["ht_home"] is not None and r["ht_away"] is not None else 9 for r in had_rows]),
         "team_hist": dict(team_hist),
     }
     with _CACHE_LOCK:
@@ -655,6 +659,7 @@ def query_same_odds(
     params: Optional[Dict[str, float]] = None,
     include_samples: bool = True,
     db_path: Optional[Path] = None,
+    hhad_market: Optional[Dict[str, float]] = None,
 ) -> Dict[str, Any]:
     """
     Query 5-year official Sporttery historical database strictly before `before_date` (`match_date < before_date`).
@@ -744,6 +749,36 @@ def query_same_odds(
     # Weighted expected total goals from empirical neighbors
     emp_total_goals = float(np.dot(w, goals_sub) / w_sum)
 
+    margin = corpus["margin"][:cut_idx]
+    half = corpus["half"][:cut_idx]
+    line_w = np.where(same_gline & (goal_line != 0), w, 0.)
+    line_mass = float(line_w.sum())
+    line = {"n": int(np.count_nonzero(line_w)), "n_eff": 0., "raw_probs": None,
+            "shrunk_probs": hhad_market, "goal_line": goal_line}
+    if line_mass > 0:
+        line_w /= line_mass
+        line_eff = 1. / float(line_w @ line_w)
+        raw = {k: float(line_w[np.sign(margin + goal_line) == sign].sum())
+               for k, sign in zip("HDA", (1, 0, -1))}
+        line.update(n_eff=line_eff, raw_probs=raw)
+        if hhad_market:
+            line["shrunk_probs"] = {k: (line_eff * raw[k] + 80 * hhad_market[k]) /
+                                    (line_eff + 80) for k in raw}
+    # HAFU excludes missing half-time scores, never interpret them as draws.
+    known = half != 9
+    mass = float(w[known].sum())
+    hafu = []
+    if mass:
+        ids = (1 - half[known]) * 3 + outcome_sub[known]
+        sums = np.bincount(ids.astype(int), weights=w[known], minlength=9)
+        hafu = sorted([(a+b, float(x / mass)) for (a, b), x in
+                       zip(((a,b) for a in "胜平负" for b in "胜平负"), sums) if x],
+                      key=lambda pair: -pair[1])[:3]
+    fav = int(np.sign(target_mkt[0] - target_mkt[2]))
+    structure = {"btts_rate": float(w[goals_sub > abs(margin)].sum() / w_sum),
+                 "one_goal_fav_win_rate": float(w[margin == fav].sum() / w_sum) if fav else None,
+                 "top_hafu": hafu, "half_known": int(np.count_nonzero(known & mask_rel))}
+
     # Tight transparent cohort (max probability difference <= tight_tol, default 2.5pp)
     tight_mask = max_abs_diff <= tight_tol
     tight_idx = np.flatnonzero(tight_mask)
@@ -810,6 +845,8 @@ def query_same_odds(
 
     return {
         "available": n_eff >= 5.0,
+        "hhad_same_line": line,
+        "score_structure": structure,
         "corpus_before": cut_idx,
         "n_eff": round(n_eff, 1),
         "trust": round(trust, 4),

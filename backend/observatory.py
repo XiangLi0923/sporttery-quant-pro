@@ -8,8 +8,9 @@ from pathlib import Path
 from .sporttery_client import BASE_URL,SportteryClient
 from . import fusion, history_db as hdb, enrichment
 from research.collect import ROOT,RAW,STUDY,read,TZ,now
-from research.protocol import VERSION,KEYS,baseline,clean,stamp
+from research.protocol import KEYS,baseline,clean,stamp
 from .personal import require
+VERSION='v4.0.0'
 DB=Path(os.environ.get('SQ_DATA_DIR') or (ROOT/'data'))/'observations.sqlite3'
 LOCK=threading.RLock()
 CALENDAR=BASE_URL+'/getMatchCalculatorV1.qry'
@@ -135,6 +136,10 @@ def observe(r,cut,past,items,config,offline,detail=None):
     ko=kickoff(r)
     require(r.get('matchStatus')=='Selling' and ko>cut,'已开赛、停售、延期或状态未知')
     flags={p['poolCode']:p for p in r['poolList'] if p.get('poolStatus')=='Selling'}
+    if detail and detail.get("observed_at"):
+        observed = datetime.fromisoformat(detail["observed_at"])
+        if not observed.tzinfo or observed > cut or cut-observed > timedelta(seconds=enrichment.DETAIL_TTL_SEC):
+            detail = None
     det_oh=(detail or {}).get('odds_history') or {}
     hist={}
     for pool in KEYS:
@@ -153,6 +158,8 @@ def observe(r,cut,past,items,config,offline,detail=None):
            feature=(detail or {}).get('feature') or {},tables=(detail or {}).get('tables') or {})
     result,dist=baseline(q,config)
     result['fundamentals']=enrichment.build_fundamentals_view(result,detail)
+    q['injury_impact']=result['fundamentals']['injuries']
+    q['detail_at']=(detail or {}).get('observed_at')
     for pool,options in result['analysis']['pools'].items():
         f=flags.get(pool,{})
         single=f.get('bettingSingle')==1
@@ -177,6 +184,11 @@ def dashboard(client,config,force=False,timer=False):
         from . import relay
         active_mids=[r.get('matchId') for r in rows if isinstance(r.get('matchId'),int)]
         details_map=enrichment.load_or_fetch_details(db,client,active_mids,allow_network=(status!='离线' and not relay.receiver()))
+        if status in ('在线', '缓存'):
+            # A live forecast can only be stamped after the last detail was received.
+            received = [datetime.fromisoformat(d["observed_at"]) for d in details_map.values()
+                        if d.get("observed_at")]
+            cut = max([cut] + [t for t in received if t.tzinfo and t <= datetime.now(TZ)])
         for r in rows:
             mid=r.get('matchId')
             try:

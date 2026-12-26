@@ -30,7 +30,7 @@ LOG = logging.getLogger('research-sync')
 STATE = {}
 COLUMNS = ('match_id match_date sale_date match_num league_id league_name home_team_id home_team '
            'away_team_id away_team had_h had_d had_a mkt_h mkt_d mkt_a goal_line single '
-           'ft_home ft_away outcome total_goals captured_at').split()
+           'ft_home ft_away outcome total_goals captured_at ht_home ht_away').split()
 FIELDS = ('matchId matchDate matchTime matchNumStr businessDate matchStatus leagueId leagueAbbName '
           'homeTeamId awayTeamId homeTeamAbbName awayTeamAbbName').split()
 POOL = 'poolCode poolStatus bettingSingle bettingAllup poolCloseDate poolCloseTime'.split()
@@ -89,7 +89,7 @@ def export_history(path):
         rows=db.execute('SELECT '+','.join(COLUMNS)+' FROM matches_5y ORDER BY match_id').fetchall()
     if len(rows)<5000:
         raise ValueError('历史库尚未就绪')
-    blob=gzip.compress(encode(rows),compresslevel=4,mtime=0)
+    blob=gzip.compress(encode(rows),compresslevel=7,mtime=0)
     return hashlib.sha256(blob).hexdigest(),blob
 
 
@@ -121,15 +121,23 @@ def install_history(blob):
     if not unpack.eof or unpack.unused_data:
         raise ValueError('压缩包无效')
     rows=json.loads(raw)
+    # Accept v3 senders without discarding known half-time scores.
+    legacy = isinstance(rows, list) and all(isinstance(r,list) and len(r)==len(COLUMNS)-2 for r in rows)
+    if legacy:
+        rows = [r+[None,None] for r in rows]
     if not isinstance(rows,list) or not 5000<=len(rows)<=85000 or any(len(r)!=len(COLUMNS) or type(r[0])!=int for r in rows):
         raise ValueError('历史行无效')
     if len({r[0] for r in rows})!=len(rows) or sum(r[20] in (0,1,2) and r[13] is not None for r in rows)<4000:
         raise ValueError('历史样本不足或重复')
     with hist.DB_LOCK, closing(hist.connect_history()) as db,db:
-        existing={r[0]:(r[1],r[2],r[3]) for r in db.execute('select match_id,outcome,had_h,ft_home from matches_5y')}
+        existing={r[0]:tuple(r) for r in db.execute('SELECT '+','.join(COLUMNS)+' FROM matches_5y')}
         if len(existing)>len(rows):
             raise ValueError('拒绝回退历史库')
-        delta=[r for r in rows if existing.get(r[0])!=(r[20],r[10],r[18])]
+        if legacy:
+            for r in rows:
+                if r[0] in existing:
+                    r[-2:] = existing[r[0]][-2:]
+        delta=[r for r in rows if existing.get(r[0])!=tuple(r)]
         if delta:
             cols=','.join(COLUMNS)
             update=','.join(k+'=excluded.'+k for k in COLUMNS[1:])
@@ -207,6 +215,7 @@ def publish():
         details=enrichment.load_or_fetch_details(db,c_live,mids,allow_network=(status!='离线')) if status!='离线' else {}
     if status=='离线':
         raise ValueError('官方赛程暂不可用')
+    at=max([at]+[d.get('observed_at',at) for d in details.values()])
     ack=post(private,'calendar',encode(dict(at=at,value=cal_clean,details={str(k):v for k,v in details.items()})))
     if ack.get('captured')!=at:
         raise ValueError('赛程未确认')

@@ -110,12 +110,49 @@ class Relay(unittest.TestCase):
                 self.assertIn('fusion',d['matches'][0])
                 self.assertEqual(self.send('history',b'not compressed').status_code,422)
 
+    def test_no_cron_post_on_timeout(self):
+        from backend import cloud_cron_sync as cron
+        key=base64.b64encode(self.key.private_bytes_raw()).decode()
+        with patch.object(cron.requests,"get",side_effect=TimeoutError),patch.object(cron.requests,"post") as send:
+            with self.assertRaises(TimeoutError):
+                cron.sync_once(dict(SQ_RELAY_PRIVATE_KEY=key))
+            send.assert_not_called()
+
+    def test_cron_signed_round_trip(self):
+        from backend import cloud_cron_sync as cron
+        from unittest.mock import Mock
+        secret=base64.b64encode(self.key.private_bytes_raw()).decode()
+        self.assertEqual(cron.sync_once({}),"skipped")
+        with self.assertRaises(ValueError):
+            cron.sync_once(dict(SQ_RELAY_PRIVATE_KEY=secret,SQ_RELAY_DEST="http://invalid"))
+        calls=[]
+        def fetch(client,path,params,timeout=4):
+            calls.append(path)
+            if "Calculator" in path:
+                return self.value
+            if "Fixed" in path:
+                return dict(oddsHistory=dict(hadList=[self.m["had"]]))
+            return {}
+        def post(url,data,headers,**kwargs):
+            self.assertFalse(kwargs["allow_redirects"])
+            self.assertNotIn(secret.encode(),data)
+            self.assertNotIn(b"never-send",data)
+            response=self.send("calendar",data,headers)
+            self.assertEqual(response.status_code,200)
+            return Mock(status_code=200,json=lambda:response.json)
+        with patch.object(cron.Stateless,"_get_json",fetch),patch.object(cron.requests,"post",post):
+            self.assertEqual(cron.sync_once(dict(SQ_RELAY_PRIVATE_KEY=secret)),"confirmed 1")
+        self.assertEqual(len(set(calls)),5)
+
     def test_cold_boot_seed_hydration_and_enrichment(self):
         if not enrichment.SEED_5Y.is_file() or not enrichment.SEED_LIVE.is_file():
             self.skipTest('bootstrap seeds not yet generated')
         res=enrichment.hydrate_seed_if_empty()
         self.assertTrue(res['hydrated_5y'])
         self.assertTrue(res['hydrated_live'])
+        self.assertLess(enrichment.SEED_5Y.stat().st_size,1100000)
+        with closing(hist.connect_history()) as cx:
+            self.assertEqual(cx.execute("select count(*) from matches_5y where outcome is not null and mkt_h is not null and (ht_home is null or ht_away is null)").fetchone()[0],0)
         hz=self.client.get('/healthz?detail=1').json
         self.assertGreaterEqual(hz['archive_5y']['completed_with_had'],20000)
         self.assertGreaterEqual(hz['enriched_matches'],1)

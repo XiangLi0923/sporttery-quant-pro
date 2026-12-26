@@ -9,6 +9,24 @@ const kpi=(a,b,c)=>`<div class="kpi-card"><div class="kpi-label">${esc(a)}</div>
 function table(head,rows){
  return rows.length?`<div class="scroll"><table class="data-table"><thead><tr>${head.map(t=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:'<p class="empty">暂无记录</p>';
 }
+function sideView(team,group){
+ if(!group)return "";
+ const chip=p=>`<span class="inj-chip tier-${p.tier}"><strong>${p.key_gk?"🧤一门 ":""}${esc(p.name)}</strong> · ${esc(p.pos)}<small>首发 ${p.starts}/${group.team_played} 轮 (${pct(p.start_rate,0)}) · ${esc(p.kind)}</small></span>`;
+ return `<div class="inj-side"><b>${esc(team)} · 折损 ${group.impact_score.toFixed(2)}</b>
+  <p>核心主力缺阵 ${group.core.length} 人</p><div class="inj-chips">${group.core.map(chip).join("")}</div>
+  <p>常规轮换 ${group.rotation.length} 人</p><div class="inj-chips">${group.rotation.map(chip).join("")}</div>
+  ${group.ghost_count?`<details class="ghost"><summary>已剔除 ${group.ghost_count} 名零首发、出场不超过 2 次的球员</summary>${group.ghost.map(chip).join("")}</details>`:""}</div>`;
+}
+function lineView(m,so){
+ const line=so?.hhad_same_line, shape=so?.score_structure;
+ if(Math.abs(m.goal_line)!==1||!m.fusion.hhad_weights)return "";
+ if(!line?.raw_probs)return "<p>缺少同线历史，已回流市场。</p>";
+ const p=line.raw_probs;
+ return `<section class="line-view"><h3>让平 · ${esc(m.goal_line<0?m.home_team:m.away_team)}恰好净胜一球</h3>
+ <p class="muted small">五年同赔同线 ${line.n} 场 · 有效样本 ${Math.round(line.n_eff)} · 双方进球取全部同赔样本</p>
+ <div class="line-stats">${["让胜","让平","让负","双方进球"].map((k,i)=>`<span>${k}<b>${pct([p.H,p.D,p.A,shape.btts_rate][i])}</b></span>`).join("")}</div>
+ <small>同赔半全场 · ${shape.top_hafu.map(([key,v])=>esc(key)+" "+pct(v)).join("　")||"暂无记录"}</small></section>`;
+}
 let selected=null;
 function showDashboard({meta:m,matches}){
  const notice=$("syncNotice");
@@ -66,7 +84,7 @@ function fixtures(){
  const m=state.matchesMap[selected],r=m.review,t=state.dashboard.meta,f=m.fusion;
  const {market,original,fusion:fusProb,same_odds:soProb,strength_5y:stProb}=r.probabilities;
  const dist=(p,title,hi=false)=>`<div class="prob${hi?" prob-hi":""}"><div>${title}</div><div class="segments">${p.map((n,i)=>`<span style="width:${n*100}%" title="${pct(n)}"></span>`).join("")}</div><div class="legend">${p.map((n,i)=>["主胜","平","客胜"][i]+" "+pct(n)).join("　")}</div></div>`;
- const more=(key,labels)=>table(["结果",...labels],[["原模型",...original[key].map(v=>pct(v))],...(market[key]?[["市场",...market[key].map(v=>pct(v))]]:[])]);
+ const more=(key,labels)=>table(["结果",...labels],[...(fusProb?.[key]?[["v4.0 融合",...fusProb[key].map(v=>pct(v))]]:[]),["原模型",...original[key].map(v=>pct(v))],...(market[key]?[["市场",...market[key].map(v=>pct(v))]]:[])]);
  let fusionHtml="";
  if(f){
   const ew=f.weights_effective, so=f.same_odds_detail, st=f.strength_detail;
@@ -83,6 +101,7 @@ function fixtures(){
    <div class="weight-bar">${wSegs.map(([n,v,c])=>`<span style="width:${v*100}%;background:${c}" title="${n} ${pct(v)}"></span>`).join("")}</div>
    <div class="weight-legend">${wSegs.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} ${pct(v,1)}</span>`).join("")}</div>
   </div>
+  ${lineView(m,so)}
   <h3>体彩五年历史同赔同构参考</h3>
   <p class="muted">在体彩历史完赛库中检索去水隐含概率差 ≤${((so?.tight_tol||0.025)*100).toFixed(1)}% 的同赔场次，并分层对比相同让球线（${esc(m.goal_line_str)}）与单关属性（${m.pool_flags.HAD.single?"单关":"非单关"}）及同联赛样本。样本较少时自动按 κ=120 收缩回市场基准。</p>
   ${so?.cohorts?table(["同赔分层","匹配场次","主胜率","平局率","客胜率",["主胜","平局","客胜"][topIdx]+" 95% 区间","按当前赔率平注历史回报"],[
@@ -108,10 +127,10 @@ function fixtures(){
    const oStr=ot.open_had.map(v=>v.toFixed(2)).join(" / "), cStr=ot.current_had.map(v=>v.toFixed(2)).join(" / ");
    fRows.push(["胜平负初盘 → 即时盘",`初盘 ${oStr}`,`即时 ${cStr}（变动 ${ot.changes} 次）`]);
   }
-  const renderInjSide=(lbl,arr)=>arr?.length?`<div class="inj-side"><b>${esc(lbl)}（${arr.length}人）</b><div class="inj-chips">${arr.map(p=>`<span class="inj-chip ${p.kind==="停赛"?"inj-susp":""}"><strong>${esc(p.name)}</strong>${p.no?` #${esc(p.no)}`:""}${p.pos?` · ${esc(p.pos)}`:""}<small>出场${p.apps}/首发${p.starts} · ${esc(p.kind)}</small></span>`).join("")}</div></div>`:`<div class="inj-side"><b>${esc(lbl)}</b><span class="muted small">官方当前 0 人伤停</span></div>`;
   fundHtml=`<h3>体彩官方五维基本面 · 积分 · 近况 · 初即盘 · 伤停</h3>
   ${fRows.length?table(["对比维度",m.home_team+" (主)",m.away_team+" (客)"],fRows):""}
-  <div class="inj-grid">${renderInjSide(m.home_team+" 伤停/停赛",inj.home)}${renderInjSide(m.away_team+" 伤停/停赛",inj.away)}</div>`;
+  <p class="muted small">观测 ${esc(ts(fd.observed_at))} · ${inj.available?`原始 ${inj.total_raw} 条，合并重复 ${inj.duplicate_filtered} 条，有效 ${inj.total_effective} 人`:"缺完整伤停快照，未调整"}</p>
+  <div class="inj-grid">${sideView(m.home_team,inj.home_summary)}${sideView(m.away_team,inj.away_summary)}</div>`;
  }
  const primaryEv=r.evidence.filter(e=>e.published||e.origin!=="中国竞彩网");
  const autoEv=r.evidence.filter(e=>!e.published&&e.origin==="中国竞彩网");
@@ -121,6 +140,7 @@ function fixtures(){
  <h2>${esc(m.home_team)}${m.home_rank?`<small class="rk">[${m.home_rank}]</small>`:""} <span class="vs-pill">VS</span> ${esc(m.away_team)}${m.away_rank?`<small class="rk">[${m.away_rank}]</small>`:""}</h2>
  <p class="muted">销售日 ${esc(m.business_date)}　排定开赛 ${ts(r.scheduled)}　让球线 ${esc(m.goal_line_str)}　${m.pool_flags.HAD.single?"支持单关":"串关"}</p>
  <p class="warn">${esc(r.verdict)}${t.status==="离线"?" · 只读缓存":""}</p>
+ ${m.trap?.reasons.length?`<p class="trap-mid">热门风险 ${m.trap.trap_score} 分 · ${esc(m.trap.reasons.map(x=>x.reason+" +"+x.points).join(" · "))}</p>`:""}
  <h3>胜平负概率与多源对照</h3>
  ${fusProb?.HAD?dist(fusProb.HAD,"五年融合",true):""}
  ${dist(market.HAD,"体彩去水")}

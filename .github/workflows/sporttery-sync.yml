@@ -1,0 +1,37 @@
+name: Sporttery research sync
+on:
+  workflow_dispatch:
+  schedule:
+    # Beijing Thursday to Sunday, every 30 minutes. Enable only after two or fewer manual probes.
+    - cron: '0,30 16-23 * * 3-6'
+    - cron: '0,30 0-15 * * 0,4-6'
+permissions:
+  contents: read
+concurrency:
+  group: sporttery-research-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.SQ_CRON_ENABLED == '1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - id: check
+        env:
+          ENABLED: ${{ secrets.SQ_RELAY_PRIVATE_KEY != '' }}
+        run: echo "enabled=$ENABLED" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          python-version: '3.12'
+      - if: steps.check.outputs.enabled == 'true'
+        run: python -m pip install -r requirements.txt
+      - if: steps.check.outputs.enabled == 'true'
+        env:
+          SQ_RELAY_PRIVATE_KEY: ${{ secrets.SQ_RELAY_PRIVATE_KEY }}
+          SQ_RELAY_DEST: ${{ vars.SQ_RELAY_DEST || 'https://sporttery-quant-pro.onrender.com/api/research-sync' }}
+        run: python -B -m backend.cloud_cron_sync

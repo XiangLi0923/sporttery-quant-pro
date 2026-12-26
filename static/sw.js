@@ -1,4 +1,4 @@
-const CACHE_NAME = "sporttery-pitch-v3";
+const CACHE_NAME = "sporttery-pitch-v4.0.0";
 const SHELL_ASSETS = [
   "/",
   "/static/styles.css",

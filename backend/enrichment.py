@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import history_db as hdb
+from .injury_impact import injury_impact
 from .sporttery_client import BASE_URL, SportteryClient
 from research.collect import ROOT, STUDY, TZ, now
 
@@ -50,7 +51,8 @@ def _clean_injury_side(block: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
     for p in block.get("injuriesAndSuspensionsList") or []:
         if not isinstance(p, dict):
             continue
-        kind = "停赛" if p.get("suspensionFlag") == 1 else ("伤停" if p.get("injuryFlag") == 1 else "")
+        kind = "+".join(label for key, label in (("injuryFlag", "伤停"), ("suspensionFlag", "停赛"))
+                        if str(p.get(key)) == "1")
         if not kind:
             continue
         out.append(
@@ -113,6 +115,7 @@ def fetch_one_match_detail(client: SportteryClient, mid: int) -> Dict[str, Any]:
                 )
 
     injuries = {
+        "available": all(isinstance(inj_raw.get(s), dict) for s in ("home", "away")),
         "home": _clean_injury_side(inj_raw.get("home")),
         "away": _clean_injury_side(inj_raw.get("away")),
     }
@@ -152,8 +155,9 @@ def load_or_fetch_details(
             upd_str, payload_str = entry
             try:
                 parsed = json.loads(payload_str)
+                parsed.setdefault("observed_at", upd_str)
                 result[int(mid)] = parsed
-                upd_dt = datetime.fromisoformat(upd_str)
+                upd_dt = datetime.fromisoformat(parsed["observed_at"])
                 if (now_dt - upd_dt).total_seconds() > DETAIL_TTL_SEC:
                     to_fetch.append(int(mid))
                 continue
@@ -176,6 +180,7 @@ def load_or_fetch_details(
                     continue
         stamp_str = now()
         for mid, det in fetched:
+            det["observed_at"] = stamp_str
             result[mid] = det
             db.execute(
                 "INSERT OR REPLACE INTO match_details(mid, updated_at, payload) VALUES (?, ?, ?)",
@@ -196,7 +201,7 @@ def load_or_fetch_details(
                         "url": url,
                         "published": "",
                         "observed": stamp_str,
-                        "summary": f"{claim}{pos_info}，官方伤停名单自动同步（无首发时间戳，不直接加减模型分）。",
+                        "summary": f"{claim}{pos_info}，原始记录仅供核对，折损按当期去重名单计算。",
                         "stance": "确认",
                     }
                     db.execute(
@@ -221,6 +226,7 @@ def store_relayed_details(db: sqlite3.Connection, details_map: Dict[str, Any], a
             continue
         clean_det = {
             "mid": mid,
+            "observed_at": det.get("observed_at") or at_iso,
             "odds_history": det.get("odds_history") or {},
             "feature": det.get("feature") or {},
             "tables": det.get("tables") or {},
@@ -244,13 +250,13 @@ def store_relayed_details(db: sqlite3.Connection, details_map: Dict[str, Any], a
                 ev_item = {
                     "kind": "事实",
                     "origin": "中国竞彩网",
-                    "type": p.get("kind") if p.get("kind") in ("伤停", "停赛") else "伤停",
+                    "type": p.get("kind") if p.get("kind") in ("伤停", "停赛", "伤停+停赛") else "伤停",
                     "claim": claim,
                     "grade": "A",
                     "url": url,
                     "published": "",
                     "observed": at_iso,
-                    "summary": f"{claim}{pos_info}，官方伤停名单自动同步（无首发时间戳，不直接加减模型分）。",
+                    "summary": f"{claim}{pos_info}，原始记录仅供核对，折损按当期去重名单计算。",
                     "stance": "确认",
                 }
                 db.execute(
@@ -266,14 +272,13 @@ def build_fundamentals_view(
     det = detail or {}
     feat = det.get("feature") or {}
     tabs = (det.get("tables") or {}).get("tables") or []
-    inj = det.get("injuries") or {"home": [], "away": []}
 
     hid = m.get("home_team_id")
     aid = m.get("away_team_id")
 
     def _team_standing(tid: Any, tname: str) -> Optional[Dict[str, Any]]:
         for row in tabs:
-            if row.get("sportteryTeamId") == tid or (tname and row.get("teamShortName") == tname):
+            if (tid and str(row.get("sportteryTeamId")) == str(tid)) or (tname and row.get("teamShortName") == tname):
                 played = int(row.get("totalLegCnt") or 0)
                 pts = row.get("points")
                 pts_f = float(pts) if pts not in (None, "", "-") else None
@@ -305,6 +310,7 @@ def build_fundamentals_view(
             return None
         return {
             "n": int(blk.get("totalLegCnt") or 0),
+            "home_unbeaten": (int(blk["homeWinGoalMatchCnt"]) + int(blk["homeDrawMatchCnt"])) / int(blk["totalLegCnt"]) if all(blk.get(k) is not None for k in ("homeWinGoalMatchCnt", "homeDrawMatchCnt")) and int(blk["totalLegCnt"]) > 0 else None,
             "home_wdl": f"{blk.get('homeWinGoalMatchCnt',0)}胜{blk.get('homeDrawMatchCnt',0)}平{blk.get('homeLossGoalMatchCnt',0)}负",
             "away_wdl": f"{blk.get('awayWinGoalMatchCnt',0)}胜{blk.get('awayDrawMatchCnt',0)}平{blk.get('awayLossGoalMatchCnt',0)}负",
             "home_ratio": str(blk.get("homeScoreRatio") or ""),
@@ -321,9 +327,6 @@ def build_fundamentals_view(
             current_had = [float(oh_had[-1]["h"]), float(oh_had[-1]["d"]), float(oh_had[-1]["a"])]
         except Exception:
             pass
-
-    h_inj = inj.get("home") or []
-    a_inj = inj.get("away") or []
 
     return {
         "has_standings": bool(h_st or a_st),
@@ -348,11 +351,8 @@ def build_fundamentals_view(
             "changes": int(move.get("changes") or max(0, len(oh_had) - 1)),
             "delta_prob": move.get("delta_prob"),
         },
-        "injuries": {
-            "home": h_inj,
-            "away": a_inj,
-            "total": len(h_inj) + len(a_inj),
-        },
+        "injuries": injury_impact(det, {"home": h_st, "away": a_st}),
+        "observed_at": det.get("observed_at"),
     }
 
 

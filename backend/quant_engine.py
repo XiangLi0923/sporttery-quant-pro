@@ -79,6 +79,27 @@ def build_dc_score_matrix(lam_h: float, lam_a: float, rho: float = -0.08) -> np.
     return mat
 
 
+def build_bvp_dc_score_matrix(lam_h, lam_a, lam3=0.08, rho=-0.07, max_goals=8):
+    """Add a common Poisson variate to both independent scores, then correct corners."""
+    if (min(lam_h, lam_a) < 0 or max_goals < 1 or
+            not all(math.isfinite(v) for v in (lam_h, lam_a, lam3, rho))):
+        raise ValueError("比分矩阵参数无效")
+    shared = min(max(0., lam3), .35 * min(lam_h, lam_a))
+    size = max_goals + 1
+    def pmf(mu):
+        return np.array([_poisson_pmf(mu, x) for x in range(size)])
+    independent = np.outer(pmf(lam_h - shared), pmf(lam_a - shared))
+    result = np.zeros_like(independent)
+    for common, weight in enumerate(pmf(shared)):
+        result[common:, common:] += weight * independent[:size-common, :size-common]
+    result[:2, :2] *= np.maximum(0., [[1-lam_h*lam_a*rho, 1+lam_h*rho],
+                                      [1+lam_a*rho, 1-rho]])
+    total = result.sum()
+    if not 0 < total < float("inf"):
+        raise ValueError("比分矩阵无法归一化")
+    return result / total
+
+
 def matrix_to_had(mat: np.ndarray) -> Dict[str, float]:
     n = mat.shape[0]
     p_h = float(np.sum([mat[i, j] for i in range(n) for j in range(n) if i > j]))
