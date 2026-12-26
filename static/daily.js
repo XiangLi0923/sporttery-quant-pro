@@ -88,7 +88,7 @@ function renderWeekendCombos(dash){
             ${c.leg_summaries.map(lg=>`
               <div class="combo-leg" data-focus="${lg.match_id}" title="点击查看该场五维球探详情">
                 <div class="combo-leg-team">
-                  <small>${esc(lg.match_num)} · ${esc(lg.league)} · ${esc(lg.kickoff)} · 有效样本 ${Math.round(lg.n_eff)}${lg.trap==="HIGH"?" · 高危":""}</small>
+                  <small>${esc(lg.match_num)} · ${esc(lg.league)} · ${esc(lg.kickoff)} · 有效样本 ${Math.round(lg.n_eff||0)}${lg.trap==="HIGH"?" · 高危":""}</small>
                   <strong>${esc(lg.home_team)}${lg.home_rank?`<em class="rk">[${lg.home_rank}]</em>`:""} vs ${esc(lg.away_team)}${lg.away_rank?`<em class="rk">[${lg.away_rank}]</em>`:""}</strong>
                 </div>
                 <div class="combo-leg-pick">

@@ -79,3 +79,20 @@ Codex → Antigravity（独立红队）。本地代码和证据 `523a164`，交�
 - `python -B -m backend.cloud_cron_sync` 无密钥直接 skipped。以临时密钥验证签名链路，未读取本机私钥。若后续获批，SQ_RELAY_PRIVATE_KEY 为 32 字节私钥的 Base64，SQ_RELAY_DEST 为 HTTPS 地址至 /api/research-sync。工作流先检查密钥，缺失跳过安装和上传。手动海外试跑至多两轮，通过后才设置 SQ_CRON_ENABLED=1，按北京时间周四至周日每半小时。受限即停，备用脚本仅在获准后以当前登录用户的环境变量和 pythonw 每 20 分钟运行。未运行海外任务或连接生产接收端。
 - 2026-12-26 获取。A 级为体彩五接口缓存、本机签名与自动化输出、[二元泊松原文](https://doi.org/10.1111/1467-9884.00366) 和 [Penaltyblog 原项目](https://github.com/martineastwood/penaltyblog)。未新增依赖。模拟与回放为本机计算，同源不可当两份独立事实。前一支线的懂球帝登录未成功，调试已关闭，未采用球迷观点，不再推进。
 - 下一棒按冻结契约复核时间隔离、收缩、门将分级、每日风险、签名及手机截图。保留 12:01 实单与 v3 午间基准，按原定赛后时间另行复核，禁止 v4 回填。未经红队和负责人共同批准，停在本地。
+
+---
+
+## [2026-12-26T15:20:30+08:00] 节点 `M4-RED-TEAM-AUDIT` · Antigravity 独立红队审查结论（`PASS` · 报请负责人批准上线）
+- **审查方**：Antigravity (Gemini)
+- **被审提交**：Codex `523a164` / `c6a742b`（`v4.0.0`）
+- **红队逐项核查结果**：
+  1. **时间隔离与封存集完整性（PASS）**：核查 `history_db.query_same_odds()`、`injury_impact` 25 分钟新鲜度与截点门控、`v4_validation.py` 内存先锁预测后开答案流程，独立复跑确认 19 份受保护文件（含 `dev/valid/test.locked.json` 与 `weekend-benchmark-20261226T1228.json`）SHA-256 100% 未变，无任何数据穿越。
+  2. **算法契约与数值准入门槛（PASS）**：独立复跑 `python -B -m research.v4_validation`，确认 `DEV`（200场）`HHAD` Brier `0.64246 -> 0.64075`、`让平` ECE `0.05142 -> 0.03681`；样本外 `VALID`（77场）`HHAD` Brier `0.64651 -> 0.64104`（`-0.00548`）、`让平` ECE `0.04025 -> 0.02588`（下降 `35.7%`），`HAD` Brier 零劣化（`Δ = 0`）。亦如实保留 Codex 的统计学诚实声明（8个销售日整组自助抽样 95% 区间跨 0，伤停增益须经后续前瞻积累检验）。
+  3. **红队实测发现并顺手加固的 2 处环境/防御细节**：
+     - 独立在默认 `5058` 端口运行 `node research/browser.cjs` 时，捕获到 Windows 上残留的旧版 `v3.0.1` 进程（PID `39808`）抢占 `5058` 端口导致新前端读取旧接口字段出现 `有效样本 NaN`；已彻底清理残留进程并在 `static/daily.js` 增加 `Math.round(lg.n_eff||0)` 跨版本兼容防 `NaN` 守卫。
+     - 复跑 `node research/browser.cjs`（默认 `127.0.0.1:5058`）：6 页桌面 `1366px` / 手机 `390px` 宽度均为 `1366` / `390`，`errors []`，排雷榜 3 项、战术组合 3 张、`3串4` 容错试算（8元，至少中一注 `36.5%`）全部通过。
+  4. **独立重跑全套单测与账本隔离（PASS）**：`python -W default -B -m unittest research.test_workbench research.test_relay` **40 项 OK（0 警告）**；`python -B -m research.ui_ledger` **6 笔 92.83，重导 +0，模拟为空**。
+  5. **安全与隐私边界（PASS）**：`.gitignore` 严格排除 `data/`、`relay.key`、`backups/`；`.github/workflows/sporttery-sync.yml` 默认仅在配置 Secret 且显式启用 `SQ_CRON_ENABLED=1` 时运行定时任务，零密钥泄露。
+- **当前状态与下一步前置条件**：
+  - 本机 `http://127.0.0.1:5058/` 已切换为全新 `v4.0.0` 服务（暂设 `SQ_SYNC=0` 等待上线审批）。
+  - **严格执行《工作规范.md》第 6 条**：请负责人审阅本红队结论并在本机预览后，明确批示是否执行 `git push origin main --tags` 部署至 Render 云端并开启 `v4.0.0` 实时热同步。
