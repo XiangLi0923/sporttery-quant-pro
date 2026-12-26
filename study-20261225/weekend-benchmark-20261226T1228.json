@@ -1,0 +1,380 @@
+{
+  "locked_at": "2026-12-26T12:30:06+08:00",
+  "note": "Pre-kickoff black-box weekend benchmark: User 12:01 5x1 parlay (10 RMB -> 1062.55 RMB) vs Model v3.0",
+  "user_ticket": {
+    "pass_type": "5x1",
+    "multiple": 5,
+    "stake_rmb": 10.0,
+    "max_return_rmb": 1062.55,
+    "legs": [
+      {
+        "match_num": "周六007",
+        "match": "伊普斯 vs 布伦特",
+        "pool": "HHAD",
+        "goal_line": "+1",
+        "pick": "让负",
+        "ticket_odds": 2.56
+      },
+      {
+        "match_num": "周日006",
+        "match": "水晶宫 vs 阿森纳",
+        "pool": "HAD",
+        "goal_line": "0",
+        "pick": "负",
+        "ticket_odds": 1.29
+      },
+      {
+        "match_num": "周六001",
+        "match": "西悉尼 vs 纽喷气机",
+        "pool": "HHAD",
+        "goal_line": "-1",
+        "pick": "让平",
+        "ticket_odds": 3.75
+      },
+      {
+        "match_num": "周六016",
+        "match": "赫尔城 vs 利物浦",
+        "pool": "HAD",
+        "goal_line": "0",
+        "pick": "平",
+        "ticket_odds": 4.4
+      },
+      {
+        "match_num": "周六002",
+        "match": "维拉 vs 利兹联",
+        "pool": "HAD",
+        "goal_line": "0",
+        "pick": "胜",
+        "ticket_odds": 1.95
+      }
+    ]
+  },
+  "model_v3_snapshot": {
+    "total_matches_on_sale": 26,
+    "daily_picks": {
+      "2026-12-26": {
+        "main": [
+          2043696,
+          2
+        ],
+        "market": [
+          2043696,
+          2
+        ],
+        "shadow": [
+          2043696,
+          2
+        ]
+      },
+      "2026-12-27": {
+        "main": null,
+        "market": [
+          2043702,
+          0
+        ],
+        "shadow": null
+      },
+      "2026-12-28": {
+        "main": [
+          2043705,
+          2
+        ],
+        "market": [
+          2043705,
+          2
+        ],
+        "shadow": [
+          2043705,
+          2
+        ]
+      }
+    },
+    "weekend_combos": [
+      {
+        "key": "anchor_2x1",
+        "tag": "稳健双核",
+        "title": "高胜率强胆 2串1",
+        "subtitle": "跨场最高融合命中率锚点组合",
+        "pass_types": [
+          "2x1"
+        ],
+        "combined_odds": 1.77,
+        "return_2yuan": 3.54,
+        "hit_prob": 0.461,
+        "miss_prob": 0.539,
+        "expected_ev": -0.184,
+        "risk_warning": "存在 53.9% 未全中风险；受双场叠加抽水影响理论EV为负，绝非稳赚，仅供模拟对照",
+        "legs": [
+          {
+            "match_id": 2043703,
+            "match_num": "周日006",
+            "league": "英超",
+            "home_team": "水晶宫",
+            "away_team": "阿森纳",
+            "match_date": "2026-12-28",
+            "match_time": "03:00:00",
+            "pool": "HAD",
+            "goal_line": 0,
+            "goal_line_str": "",
+            "code": "A",
+            "label": "客胜",
+            "odds": 1.29,
+            "model_prob": 0.7084,
+            "market_prob": 0.7374,
+            "ev": -0.0861,
+            "edge": -0.029,
+            "confidence": 66.5,
+            "value_score": 0.53,
+            "single_allowed": false
+          },
+          {
+            "match_id": 2043696,
+            "match_num": "周六016",
+            "league": "英超",
+            "home_team": "赫尔城",
+            "away_team": "利物浦",
+            "match_date": "2026-12-27",
+            "match_time": "01:30:00",
+            "pool": "HAD",
+            "goal_line": 0,
+            "goal_line_str": "",
+            "code": "A",
+            "label": "客胜",
+            "odds": 1.37,
+            "model_prob": 0.6508,
+            "market_prob": 0.6903,
+            "ev": -0.1084,
+            "edge": -0.0395,
+            "confidence": 61.1,
+            "value_score": -3.45,
+            "single_allowed": false
+          }
+        ],
+        "leg_summaries": [
+          {
+            "match_id": 2043703,
+            "match_num": "周日006",
+            "league": "英超",
+            "business_date": "2026-12-27",
+            "kickoff": "12-28 03:00",
+            "home_team": "水晶宫",
+            "away_team": "阿森纳",
+            "home_rank": 18,
+            "away_rank": 1,
+            "pool": "HAD",
+            "label": "客胜",
+            "odds": 1.29,
+            "prob": 0.7084,
+            "ev": -0.0861
+          },
+          {
+            "match_id": 2043696,
+            "match_num": "周六016",
+            "league": "英超",
+            "business_date": "2026-12-26",
+            "kickoff": "12-27 01:30",
+            "home_team": "赫尔城",
+            "away_team": "利物浦",
+            "home_rank": 9,
+            "away_rank": 4,
+            "pool": "HAD",
+            "label": "客胜",
+            "odds": 1.37,
+            "prob": 0.6508,
+            "ev": -0.1084
+          }
+        ]
+      },
+      {
+        "key": "sameday_2x1",
+        "tag": "12-26 当日",
+        "title": "当日精选效率 2串1",
+        "subtitle": "兼顾首日完赛、胜率与赔率折损",
+        "pass_types": [
+          "2x1"
+        ],
+        "combined_odds": 2.02,
+        "return_2yuan": 4.04,
+        "hit_prob": 0.4147,
+        "miss_prob": 0.5853,
+        "expected_ev": -0.1623,
+        "risk_warning": "存在 58.5% 未全中风险；受双场叠加抽水影响理论EV为负，绝非稳赚，仅供模拟对照",
+        "legs": [
+          {
+            "match_id": 2043688,
+            "match_num": "周六008",
+            "league": "英冠",
+            "home_team": "普雷斯顿",
+            "away_team": "德比郡",
+            "match_date": "2026-12-26",
+            "match_time": "23:00:00",
+            "pool": "HHAD",
+            "goal_line": -1,
+            "goal_line_str": "-1",
+            "code": "A",
+            "label": "(-1)让负",
+            "odds": 1.44,
+            "model_prob": 0.6413,
+            "market_prob": 0.6532,
+            "ev": -0.0765,
+            "edge": -0.0119,
+            "confidence": 60.9,
+            "value_score": -0.24,
+            "single_allowed": false
+          },
+          {
+            "match_id": 2043691,
+            "match_num": "周六011",
+            "league": "英冠",
+            "home_team": "伍尔弗",
+            "away_team": "斯旺西",
+            "match_date": "2026-12-26",
+            "match_time": "23:00:00",
+            "pool": "HAD",
+            "goal_line": 0,
+            "goal_line_str": "",
+            "code": "H",
+            "label": "主胜",
+            "odds": 1.4,
+            "model_prob": 0.6467,
+            "market_prob": 0.6738,
+            "ev": -0.0946,
+            "edge": -0.0271,
+            "confidence": 62.3,
+            "value_score": -1.35,
+            "single_allowed": false
+          }
+        ],
+        "leg_summaries": [
+          {
+            "match_id": 2043688,
+            "match_num": "周六008",
+            "league": "英冠",
+            "business_date": "2026-12-26",
+            "kickoff": "12-26 23:00",
+            "home_team": "普雷斯顿",
+            "away_team": "德比郡",
+            "home_rank": 24,
+            "away_rank": 21,
+            "pool": "HHAD",
+            "label": "(-1)让负",
+            "odds": 1.44,
+            "prob": 0.6413,
+            "ev": -0.0765
+          },
+          {
+            "match_id": 2043691,
+            "match_num": "周六011",
+            "league": "英冠",
+            "business_date": "2026-12-26",
+            "kickoff": "12-26 23:00",
+            "home_team": "伍尔弗",
+            "away_team": "斯旺西",
+            "home_rank": 2,
+            "away_rank": 7,
+            "pool": "HAD",
+            "label": "主胜",
+            "odds": 1.4,
+            "prob": 0.6467,
+            "ev": -0.0946
+          }
+        ]
+      },
+      {
+        "key": "value_2x1",
+        "tag": "高赔博弈",
+        "title": "低抽水让球博弈 2串1",
+        "subtitle": "全盘赔率折损最小的中高赔模拟单",
+        "pass_types": [
+          "2x1"
+        ],
+        "combined_odds": 5.1,
+        "return_2yuan": 10.2,
+        "hit_prob": 0.1724,
+        "miss_prob": 0.8276,
+        "expected_ev": -0.1208,
+        "risk_warning": "存在 82.8% 未全中风险；受双场叠加抽水影响理论EV为负，绝非稳赚，仅供模拟对照",
+        "legs": [
+          {
+            "match_id": 2043705,
+            "match_num": "周一002",
+            "league": "葡超",
+            "home_team": "马里迪莫",
+            "away_team": "布拉加",
+            "match_date": "2026-12-29",
+            "match_time": "02:00:00",
+            "pool": "HHAD",
+            "goal_line": 1,
+            "goal_line_str": "+1",
+            "code": "A",
+            "label": "(+1)让负",
+            "odds": 2.6,
+            "model_prob": 0.3614,
+            "market_prob": 0.3379,
+            "ev": -0.0605,
+            "edge": 0.0235,
+            "confidence": 57.3,
+            "value_score": 5.81,
+            "single_allowed": false
+          },
+          {
+            "match_id": 2043703,
+            "match_num": "周日006",
+            "league": "英超",
+            "home_team": "水晶宫",
+            "away_team": "阿森纳",
+            "match_date": "2026-12-28",
+            "match_time": "03:00:00",
+            "pool": "HHAD",
+            "goal_line": 1,
+            "goal_line_str": "+1",
+            "code": "A",
+            "label": "(+1)让负",
+            "odds": 1.96,
+            "model_prob": 0.4771,
+            "market_prob": 0.4645,
+            "ev": -0.065,
+            "edge": 0.0126,
+            "confidence": 58.4,
+            "value_score": 0.75,
+            "single_allowed": false
+          }
+        ],
+        "leg_summaries": [
+          {
+            "match_id": 2043705,
+            "match_num": "周一002",
+            "league": "葡超",
+            "business_date": "2026-12-28",
+            "kickoff": "12-29 02:00",
+            "home_team": "马里迪莫",
+            "away_team": "布拉加",
+            "home_rank": 17,
+            "away_rank": 6,
+            "pool": "HHAD",
+            "label": "(+1)让负",
+            "odds": 2.6,
+            "prob": 0.3614,
+            "ev": -0.0605
+          },
+          {
+            "match_id": 2043703,
+            "match_num": "周日006",
+            "league": "英超",
+            "business_date": "2026-12-27",
+            "kickoff": "12-28 03:00",
+            "home_team": "水晶宫",
+            "away_team": "阿森纳",
+            "home_rank": 18,
+            "away_rank": 1,
+            "pool": "HHAD",
+            "label": "(+1)让负",
+            "odds": 1.96,
+            "prob": 0.4771,
+            "ev": -0.065
+          }
+        ]
+      }
+    ]
+  }
+}

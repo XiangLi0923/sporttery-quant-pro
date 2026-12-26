@@ -1,0 +1,69 @@
+{
+  "project_name": "竞足猜选器 · Sporttery Quant Pro (绿茵智策)",
+  "owner": "Human Project Lead (Purple soul)",
+  "agents": {
+    "architect_auditor": "Antigravity (Gemini)",
+    "lead_engineer": "Codex"
+  },
+  "current_version": "v3.0.1",
+  "git_head": "e6c1e70",
+  "live_endpoints": {
+    "render_cloud": "https://sporttery-quant-pro.onrender.com",
+    "local_server": "http://127.0.0.1:5058/"
+  },
+  "data_status": {
+    "archive_5y_total": 21651,
+    "archive_5y_completed_had": 20515,
+    "leagues_covered": 77,
+    "last_midday_sync": "2026-12-26T12:30:06+08:00",
+    "active_matches_synced": 26
+  },
+  "active_benchmarks": [
+    {
+      "id": "WB-20261226-1228",
+      "path": "study-20261225/weekend-benchmark-20261226T1228.json",
+      "description": "本周末赛前黑盒实盘对照：负责人 12:01 5串1 实单（周六007让负 / 周日006负 / 周六001让平 / 周六016平 / 周六002主胜） vs 模型 v3.0 预测快照",
+      "status": "LOCKED_PRE_KICKOFF",
+      "first_kickoff": "2026-12-26T16:40:00+08:00",
+      "review_due": "2026-12-28T06:00:00+08:00"
+    }
+  ],
+  "active_milestone": {
+    "id": "M4-GOVERNANCE-AND-SPEC",
+    "title": "确立双智能体工作规范与 v4.0 实战化算法升级契约冻结",
+    "status": "AWAITING_OWNER_APPROVAL",
+    "owner_action_needed": "审阅本地《工作规范.md》及 v4.0 四项实战痛点升级优先级（P0-1 ~ P0-3, P1-1），确认后由 Antigravity 冻结 SPEC_V4.0 契约并交接 Codex 开发回测"
+  },
+  "roadmap_v4_backlog": [
+    {
+      "id": "P0-1",
+      "priority": "P0",
+      "title": "真主力伤停 vs 纸面零出场老伤号去重与战力折损量化",
+      "rationale": "基于 getInjurySuspensionV1 的 appearanceCnt / startedMatchCnt 自动剔除 0 首发长期老伤号并合并同球员伤+停重复项，识别全勤门将/核心后腰/主力前锋缺阵带来的真实攻防折损（需在历史或前瞻样本验证不劣化）"
+    },
+    {
+      "id": "P0-2",
+      "priority": "P0",
+      "title": "比分结构、双方进球率（BTTS）与『一球卡盘/让平』分布校准",
+      "rationale": "突破单一10场均值泊松限制，提取主客队逐场得分/失球连续性与同主客一球净胜特征，提升让球胜平负（尤其 2:1 / 1:0 让平）及半全场节奏刻画精度"
+    },
+    {
+      "id": "P0-3",
+      "priority": "P0",
+      "title": "『豪门低赔暗雷预警』与玩家实战风格化辅助（告别无脑推1.30蚊子肉）",
+      "rationale": "专门标记低赔大热但同赔历史/主客交锋/主力伤停存疑的假强队暗雷，并提供适配『小注搏高倍容错 / 让球价值博弈』的分层辅助与风险拆解"
+    },
+    {
+      "id": "P1-1",
+      "priority": "P1",
+      "title": "脱离本机常开的云端全自动赛程采集方案（Plan A 合规轻量中继 / Plan B 定时推送）",
+      "rationale": "解决 Render 海外节点直连体彩受限导致午间新开盘场次依赖本机刷新的体验痛点"
+    }
+  ],
+  "last_handoff": {
+    "timestamp": "2026-12-26T12:38:00+08:00",
+    "from_agent": "Antigravity (Gemini)",
+    "to_agent": "Owner Review -> Antigravity Spec Freeze -> Codex Implementation",
+    "summary": "已同步午间 26 场最新盘口至本机与 Render，锁定负责人周末 5串1 赛前黑盒对照档，并建立本地《工作规范.md》、《AGENTS.md》、《project_state.json》、《THIRD_PARTY_NOTICES.md》与《docs/HANDOFF_LEDGER.md》，等待负责人确认规范与 v4.0 P0 优先级。"
+  }
+}
