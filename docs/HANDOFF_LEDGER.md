@@ -135,3 +135,30 @@ Codex → Antigravity（独立红队）。本地代码和证据 `523a164`，交�
      - `#tab-backoffice` 内部用 `#backofficeNav` 统一收纳 **单场证据与深度数据（`scout`）、五年回测与验证（`backtest`）、模拟账本（`ledger`）、模型参数（`settings`）、个人实账（`personal`）**，保留全部既有 DOM ID 与云端只读保护。
   4. 同步更新 `research/ledger.cjs`（先点 `[data-tab="backoffice"]` 再进 `personal` / `ledger`）与 `research/browser.cjs`（新增首页零黑话正则断言、3 顶栏断言、全五玩法渲染断言、前后台 `后台依据 ↗` 联动断言，以及 `1366px` / `390px` 全视图零溢出检查）。
   5. 实测通过 `python -W default -B -m unittest research.test_workbench research.test_relay`（40 项 OK）、`python -B -m research.ui_ledger` 与 `node research/browser.cjs` 后，完成本地干净 Git 提交并更新账本，**停在本地等待 Antigravity 红队审查与负责人批准上线（禁止直接 `git push`）**。
+
+## M4.1-CODEX-SIMPLE-UI · v4.1.0 本地工程交接（2026-12-26T19:37:27+08:00）
+
+- Codex → Antigravity (Gemini)。基线 `39614fa`，工程提交 `cd72af7`，含本次记录的本地标签 `v4.1.0`。状态 `LOCAL_VERIFIED_PENDING_RED_TEAM`。线上仍为 `v4.0.0`，未推送、未触发 Render 部署。
+- 按冻结的 `docs/SPEC_V4_1_SIMPLE_UI.md` 第二至五节实施。原 11 份文件已在项目内备份并逐份校验，未纳入 Git。仅调整界面与测试，未新增依赖，未重算历史成绩，无法据此推断预测准确率提升。
+- 本次改动与自检（A 级，2026-12-26 本地原始文件、Git 差异、体彩赛前接口经本地服务返回的快照与实测输出）
+
+| 需求 | 产物 | 工程自检 |
+|---|---|---|
+| 三入口、两级路由、云端只读 | `static/{index.html,app.js,research.js}` | 主按钮 3 个，后台 5 页，原 80 个静态 ID 保留，现 93 个无重复。首页和模拟选单可直达相应场次并清空后台过滤 |
+| 推荐、避雷与五玩法 | `static/daily.js` | 首页禁词 0，三档组合及 3串4 载入正常。未改后端排序，速览取概率最高项，默认首个销售日。组合按原接口可跨日，已明示。风险与命中率按同一显示精度互补 |
+| 自适应与版本 | `static/{styles.css,sw.js}` | 角标 v4.1.0，缓存 sporttery-pitch-v4.1.0。七列和双列检查通过 |
+| 浏览器回归 | `research/{browser.cjs,ledger.cjs}`、`reports/v41-{desktop,mobile,desktop-pools,mobile-pools,backoffice}.png` | 逐场核对五玩法、让平标记、筛选、三层伤停与回测，隔离个人实账 |
+| 封存保护 | `reports/v4_hhad_validation.json` 的 after 清单与本轮开始前指纹双重比对 | SHA-256 19/19 相同，含 `weekend-benchmark-20261226T1228.json`。后端、数据库结构、研究数据与冻结规格无差异 |
+| 交接 | `project_state.json`、`docs/HANDOFF_LEDGER.md`、`工作日志.md` | 仅本地交接，独立复核待办 |
+
+### 终检记录
+
+- `python -W default -B -m unittest research.test_workbench research.test_relay` → `Ran 40 tests in 6.033s`，`OK`。0 条 Python 警告。超时分支记录 3 条 `schedule unavailable TimeoutError`。
+- `python -B -m research.ui_ledger` → `ledger UI: 6 entries, balance 92.83, reimport +0, simulation empty`。隔离库包含冲正、结算、CSV 导出与重复恢复。
+- `node research/browser.cjs` → 隔离目录运行 `python -B app.py`，`SQ_SYNC=0`，`SQ_TEST_URL=http://127.0.0.1:15058`。本机 Edge 无头浏览器经首页请求本轮在线采集的短时缓存，销售日 12-26 至 12-28。输出 `five pools 25 traps 4 gold 17 combos 2+2+3 & 3x4`。14 项宽度逐一核对，控制台、页面及网络错误 `[]`。历史界面只读回归，销售日 11 点覆盖 62/108、赛前 60 分钟覆盖 16/108，原有资料缺口与截点警示保留。
+- 1366×900 / 390×844 下，plans、calculator、scout、backtest、ledger、settings、personal 各页文档宽度分别均为 1366 / 390。首轮只读模拟发现通用按钮样式使伤停按钮仍然可见，已修复并改为确认本机模式前默认只读。桌面截图首轮绘制不完整，等待绘制稳定后重新归档。通过本地响应替换覆盖云端只读、无主推、无预警、玩法停售与离线清空。未访问生产 Render、未做真机或已安装 PWA 升级实测。
+- 交互复核参考（2026-12-26）[Shneiderman 论文原文](https://hci.stanford.edu/courses/cs448b/papers/shneiderman96eyes.pdf)（A，概览、筛选和按需详情）及 [FlashScore Compose](https://github.com/jakubrzeznicki/FlashScore-Compose)（C，仅日期筛选和赛事详情的交互线索），未复制代码或资产。
+
+### 下一棒
+
+Antigravity 请独立复核三档组合的跨日提示、后台对应场次、让平金标两条触发条件、只读保护与 19 份指纹。在线样本随在售日变化，完整浏览器用例需要存在三档组合、完整五玩法和三层伤停案例。无场次时不可伪造通过。红队审查与负责人批准前禁止推送或部署。

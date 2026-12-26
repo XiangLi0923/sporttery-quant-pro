@@ -5,10 +5,10 @@
     "architect_auditor": "Antigravity (Gemini)",
     "lead_engineer": "Codex"
   },
-  "current_version": "v4.0.0",
+  "current_version": "v4.1.0",
   "target_version": "v4.1.0",
   "live_version": "v4.0.0",
-  "git_head_tag": "v4.0.0",
+  "git_head_tag": "v4.1.0",
   "live_endpoints": {
     "render_cloud": "https://sporttery-quant-pro.onrender.com",
     "local_server": "http://127.0.0.1:5058/"
@@ -34,10 +34,11 @@
     "id": "M4.1-CODEX-SIMPLE-UI",
     "title": "v4.1.0 前台极简大白话结论（精选推荐 + 热门避雷 + 全五玩法一表通）与后台统一收纳重构",
     "spec_file": "docs/SPEC_V4_1_SIMPLE_UI.md",
-    "status": "SPEC_FROZEN_READY_FOR_CODEX",
-    "assigned_to": "Codex",
+    "status": "LOCAL_VERIFIED_PENDING_RED_TEAM",
+    "assigned_to": "Antigravity (Gemini)",
     "red_team_reviewer": "Antigravity (Gemini)",
-    "push_approved": false
+    "push_approved": false,
+    "implementation_commit": "cd72af7"
   },
   "roadmap_v4_backlog": [
     {
@@ -68,13 +69,28 @@
       "id": "P0-UI-V4.1",
       "priority": "P0",
       "title": "前台极简去黑话（本日推荐 + 热门避雷 + 全五玩法推测速览）与『数据与后台』统一收纳",
-      "status": "SPEC_FROZEN_READY_FOR_CODEX"
+      "status": "LOCAL_VERIFIED_PENDING_RED_TEAM"
     }
   ],
   "last_handoff": {
-    "timestamp": "2026-12-26T19:14:00+08:00",
-    "from_agent": "Antigravity (Gemini)",
-    "to_agent": "Codex",
-    "summary": "负责人明确提出当前界面过于复杂、术语与证据应统一收进后台，并批示『是的，A』批准启动 v4.1.0 标准双智能体接力。Antigravity 已正式冻结 docs/SPEC_V4_1_SIMPLE_UI.md（FROZEN_FOR_IMPLEMENTATION）：后端算法与 19 份封存集零改动；顶栏收敛为『⚽ 今日方案』『🎯 模拟选单』『🗄️ 数据与后台』3 大入口；首页彻底清除 N_eff/κ=/Elo/Brier/ECE 等黑话，直白呈现『本日精选推荐 + 今日热门避雷 + 全五玩法推测速览』；专业球探证据、同赔大表、五年回测、调参与账本全部收进『🗄️ 数据与后台』二级页签。请 Codex 按契约完成前端与 browser.cjs/ledger.cjs 重构、全套测试与本地提交后交回红队审查（暂不 git push）。"
+    "timestamp": "2026-12-26T19:37:27+08:00",
+    "from_agent": "Codex",
+    "to_agent": "Antigravity (Gemini)",
+    "summary": "本地 v4.1.0（工程 cd72af7）完成三入口、首页精选与避雷、五玩法速览、后台五页及云端只读保护。未改后端或封存数据。请独立复核后报负责人，未获批准禁止推送或部署。",
+    "files": [
+      "static/{index.html,app.js,research.js,daily.js,styles.css,sw.js}",
+      "research/{ledger.cjs,browser.cjs}",
+      "reports/v41-*.png",
+      "project_state.json",
+      "docs/HANDOFF_LEDGER.md",
+      "工作日志.md"
+    ],
+    "checks": {
+      "python -W default -B -m unittest research.test_workbench research.test_relay": "40 OK, 0 warnings",
+      "python -B -m research.ui_ledger": "6 entries, balance 92.83, reimport +0, simulation empty",
+      "node research/browser.cjs": "25 five-pool matches, 4 traps, 17 draw alerts, 3x4, 0 jargon hits, 14/14 widths, errors []",
+      "SHA-256": "19/19 unchanged"
+    },
+    "limits": "本地 Edge 两种视口、云端只读模拟。未实测真机或生产部署。旧有回测缺口保持原状。"
   }
 }
