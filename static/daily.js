@@ -93,6 +93,7 @@ function singleCard(group){
       <b>${matchup(m)}</b>${m.trap?.level==="HIGH"?' <strong class="trap-high">高危避雷 · 谨防爆冷</strong>':""}
     </div>
     <div><b>预计命中率 ${pct(x.p)} · 落空风险 ${missPct(x.p)}</b>
+      <div class="pick-meter" aria-hidden="true"><span style="width:${pct(x.p)}"></span></div>
       <p>含体彩抽水预期回报 ${netReturn(x.p*option.odds-1)}</p>
       <small>${highlight(m,x.index)}</small></div>
     <div class="pick-actions"><button class="btn btn-pitch btn-sm" data-single="${x.id}">带入模拟选单 →</button>

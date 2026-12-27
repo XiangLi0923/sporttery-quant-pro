@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b3d28" />
+  <meta name="theme-color" content="#0a0d12" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="绿茵智策" />
@@ -15,40 +15,43 @@
 </head><body class="research-cloud">
 <header class="topbar">
   <div class="brand">
-    <div class="brand-logo" aria-hidden="true">⚽</div>
+    <div class="brand-logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m12 7.2 4.1 3-1.6 4.8h-5L7.9 10.2Z"/><path d="M12 3v4.2M16.1 10.2l4.4-1.5M14.5 15l2.7 3.7M9.5 15l-2.7 3.7M7.9 10.2 3.5 8.7"/></svg></div>
     <div>
       <div class="brand-title">绿茵智策 <span class="badge-pro">v4.1.0</span></div>
       <div class="brand-sub">体彩五年 20,515 场大数据 · 赛前融合</div>
     </div>
   </div>
   <nav class="nav-tabs" id="mainNav" aria-label="主菜单">
-    <button class="nav-btn nav-main active" aria-pressed="true" data-tab="plans">⚽ 今日方案</button>
-    <button class="nav-btn nav-main" data-tab="calculator">🎯 模拟选单</button>
-    <button class="nav-btn nav-main" data-tab="backoffice">🗄️ 数据与后台</button>
+    <button class="nav-btn nav-main active" aria-pressed="true" data-tab="plans"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 14.6 8.6 20.5 9.3 16.1 13.3 17.3 19.2 12 16.2 6.7 19.2 7.9 13.3 3.5 9.3 9.4 8.6Z"/></svg><span>今日方案</span></button>
+    <button class="nav-btn nav-main" data-tab="calculator"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5Z"/><path d="M14 5v2M14 11v2M14 17v2"/></svg><span>模拟选单</span></button>
+    <button class="nav-btn nav-main" data-tab="backoffice"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>数据与后台</span></button>
   </nav>
   <div class="topbar-actions">
-    <button id="btnInstallApp" class="btn btn-gold btn-sm" type="button">📲 手机App</button>
+    <button id="btnInstallApp" class="btn btn-gold btn-sm" type="button" aria-label="安装手机App"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></svg><span class="btn-label">手机App</span></button>
     <button id="btnRefresh" class="btn btn-primary btn-sm" type="button">刷新赛程</button>
   </div>
 </header>
 <main class="container">
 <section id="tab-plans" class="tab-panel active">
   <div class="section-header">
-    <h1>今日方案</h1>
+    <div class="page-title"><span class="eyebrow">Matchday · 赛前模拟参考</span><h1>今日方案</h1></div>
     <div class="day-select"><label for="day">比赛日期</label><select class="select" id="day"></select></div>
     <span id="lastUpdateText" role="status">正在读取赛程…</span>
   </div>
   <p id="planNotice" class="warn" role="status" hidden></p>
   <div class="plan-head">
-    <h2>🎯 一、本日精选推荐</h2>
+    <h2><span class="sec-no" aria-hidden="true">01</span>本日精选推荐</h2>
     <p class="combo-disclaimer">不存在100%稳赚或必中方案，仅供赛前模拟参考</p>
   </div>
   <section id="daily" aria-label="当日单场重点方向" aria-live="polite" class="card pitch-hero">正在比较赛前数据…</section>
   <section id="weekendCombos" aria-label="模拟组合参考" class="weekend-section"></section>
-  <h2 class="plan-head" id="trapTitle">💣 二、今日热门避雷</h2>
+  <div class="plan-head">
+    <h2 id="trapTitle"><span class="sec-no" aria-hidden="true">02</span>今日热门避雷</h2>
+    <span class="sec-hint">低赔热门的爆冷风险与防冷方向</span>
+  </div>
   <section id="trapBoard" aria-labelledby="trapTitle"></section>
   <div class="plan-head">
-    <h2 id="poolsTitle">🎲 三、今日各场 · 全五玩法推测速览</h2>
+    <h2 id="poolsTitle"><span class="sec-no" aria-hidden="true">03</span>全五玩法推测速览</h2>
     <input class="input" id="poolSearch" type="search" aria-label="筛选速览比赛" placeholder="搜索球队、联赛或编号">
   </div>
   <section id="allPoolsBoard" aria-labelledby="poolsTitle"></section>
@@ -59,7 +62,7 @@
         <div class="calc-matches-col">
           <div class="filter-bar card">
             <div class="filter-group">
-              <input type="text" id="matchSearch" class="input" placeholder="🔍 搜索球队、联赛或编号 (如 英超 / 周六001)..." />
+              <input type="text" id="matchSearch" class="input" placeholder="搜索球队、联赛或编号（如 英超 / 周六001）" />
               <select id="leagueFilter" class="select">
                 <option value="">全部联赛</option>
               </select>
@@ -81,7 +84,7 @@
           <div class="card slip-card">
             <div class="slip-header">
               <div>
-                <h3>🎫 模拟混合过关模拟单</h3>
+                <h3>模拟过关单</h3>
                 <div class="muted small">同场不互串 · 2元/注 · 简化模拟规则</div>
               </div>
               <button class="btn btn-ghost btn-xs" id="btnClearSlip">清空</button>
@@ -118,7 +121,7 @@
               <input type="text" id="slipTitle" class="input" placeholder="方案备注标题（可选）" />
             </div>
 
-            <button class="btn btn-primary btn-block" id="btnSaveTicket">💾 写入模拟账本追踪开奖</button>
+            <button class="btn btn-primary btn-block" id="btnSaveTicket">写入模拟账本 · 追踪开奖</button>
           </div>
         </aside>
       </div>
@@ -127,13 +130,13 @@
     <!-- TAB 3: SIMULATED LEDGER & SETTLEMENT -->
 <section id="tab-backoffice" class="tab-panel">
 <div id="syncNotice" role="status" hidden></div>
-<details class="all-kpis"><summary>🏟️ 展开全盘五维数据概览（在售场次 · 五年历史库 · 官方伤停统计）</summary><div id="summary" class="kpi-strip"></div></details>
+<details class="all-kpis"><summary>全盘数据概览 · 在售场次 · 五年历史库 · 官方伤停统计</summary><div id="summary" class="kpi-strip"></div></details>
 <nav id="backofficeNav" aria-label="数据与后台">
-  <button class="nav-btn active" aria-pressed="true" data-tab="scout">🔎 单场证据与深度数据</button>
-  <button class="nav-btn" data-tab="backtest">📊 五年回测与验证</button>
-  <button class="nav-btn" data-tab="ledger">📒 模拟账本</button>
-  <button class="nav-btn" data-tab="settings">⚙️ 模型参数</button>
-  <button class="nav-btn private" data-tab="personal">🔒 个人实账</button>
+  <button class="nav-btn active" aria-pressed="true" data-tab="scout">单场证据</button>
+  <button class="nav-btn" data-tab="backtest">回测与验证</button>
+  <button class="nav-btn" data-tab="ledger">模拟账本</button>
+  <button class="nav-btn" data-tab="settings">模型参数</button>
+  <button class="nav-btn private" data-tab="personal">个人实账</button>
 </nav>
 <section class="sub-panel active" id="tab-scout">
 <details class="all-kpis" id="selectionRules">
@@ -184,17 +187,17 @@
     <section id="tab-ledger" class="sub-panel">
       <div class="section-header">
         <div>
-          <h2>📒 模拟账本与战绩复盘</h2>
+          <h2>模拟账本与战绩复盘</h2>
           <p class="muted">本地 SQLite 持久化追踪每一单模拟，支持一键对接体彩官方开奖结果自动核算红黑与 ROI</p>
         </div>
-        <button class="btn btn-primary" id="btnSettleTickets">✅ 一键同步官方开奖结算</button>
+        <button class="btn btn-primary" id="btnSettleTickets">同步官方开奖结算</button>
       </div>
 
       <div class="kpi-strip" id="ledgerKpis"></div>
 
-      <div class="card" style="margin-bottom: 18px;">
+      <div class="card block">
         <div class="card-title-row">
-          <h3>📈 模拟账本累计盈亏曲线</h3>
+          <h3>模拟账本累计盈亏曲线</h3>
           <span class="muted small" id="ledgerCurveHint"></span>
         </div>
         <div id="ledgerChart" class="svg-chart-box"></div>
@@ -205,18 +208,18 @@
     <section id="tab-settings" class="sub-panel">
       <div class="section-header">
         <div>
-          <h2>⚙️ 原模型参数实验</h2>
+          <h2>原模型参数实验</h2>
           <p class="muted">仅影响当前研究和下一份留档。历史评分已封存。缺少赛前战绩时，相关参数只影响原模型内部混合比例。</p>
         </div>
         <div class="filter-group">
           <button class="btn btn-ghost" id="btnResetConfig">恢复默认权重</button>
-          <button class="btn btn-primary" id="btnSaveConfig">💾 保存并立即重算</button>
+          <button class="btn btn-primary" id="btnSaveConfig">保存并立即重算</button>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <h3>📐 多源动态权重与公式容量</h3>
+          <h3>多源动态权重与公式容量</h3>
           <div class="form-grid" id="weightControls">
             <div class="slider-row">
               <div class="row-between"><label>市场赔率去水锚定容量 (w_market · 融合基准80%)</label><strong id="val_w_market">0.45</strong></div>
@@ -254,7 +257,7 @@
         </div>
 
         <div class="card">
-          <h3>🔬 进球分布</h3>
+          <h3>进球分布</h3>
           <div class="form-grid">
             <div class="slider-row">
               <div class="row-between"><label>Dixon-Coles 低比分相关性 ρ (dc_rho)</label><strong id="val_dc_rho">-0.08</strong></div>

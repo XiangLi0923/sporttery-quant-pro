@@ -253,3 +253,9 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
 - python -B - 内联只读核对：体彩排名积分与 ESPN 十队一致，termLimits=5 的 eachHomeAway、eachSameHomeAway 与 ESPN 各队整体及同场地 20 组相符，12:19 五场原强弱分一致。31 份旧档合并指纹未变。阿德莱德跨赛事 14 球中有 7 球来自大埔。布拉加上轮 ESPN 点球汇总为 0，与比赛事件及两份官方报道不符，采用事件记录的 2 球。
 - python -B -m unittest research.test_form_evidence research.test_reverse_seven research.test_round2_review research.test_round1_strength research.test_night_review research.test_workbench research.test_relay → Ran 67 tests in 5.562s, OK，三条模拟 TimeoutError。未改 UI，未跑浏览器。
 - 请独立核查 backend/quant_engine.py、enrichment.py 对四组历史输入的解释及 trap_radar.py 对 venue10 的依赖。覆盖不足时不可用交手记录替代球队近况。优先核对不同赛事收录范围、主客条件与极端比分集中度。五场赛后分开检验方向与理由，避免因单日命中追调。未推送、未改线上。
+
+## 2026-12-27 · M4.1-LIVE-DEPLOYED · 前端视觉改版（负责人指令）
+- Antigravity（Claude 模型）应负责人「把产品整体的 UI、版块设计以及界面调一下」指令执行。改动 static/styles.css（整份重写为 Night Stadium 设计体系：中性墨色底、单一球场绿强调色、金色=赔率、红色=风险，统一按钮/表单/表格/卡片/标签）、static/index.html（顶栏 SVG 图标替代 emoji、分段式主导航、01/02/03 编号版块标题、页头眉题、后台二级页签改为下划线式）、static/daily.js（单场重点卡增加命中率进度条，仅展示层）。手机端 ≤760px 主导航改为底部固定标签栏，组合卡取消拉伸空白，计算器赔率格在窄屏改为上下排布防截断。
+- 所有 DOM ID、data-* 钩子、research-cloud 只读规则、[hidden] 规则与 pool-row 7 列/2 列网格契约保留；后端、算法、权重、门槛、数据库与封存档零改动，版本号与 sw 缓存名不变（网络优先策略，无需升缓存）。
+- 实测：node research/browser.cjs → 退出码 0，nav=3、five pools 6、traps 2、combos 2+2+3 & 3x4，1366 与 390 宽全部 7 个视图 scrollWidth 不溢出，errors []；python -B -m research.ui_ledger → ledger UI: 6 entries, balance 92.83, reimport +0, simulation empty；python -B -m unittest research.test_form_evidence research.test_reverse_seven research.test_round2_review research.test_round1_strength research.test_night_review research.test_workbench research.test_relay → Ran 67 tests, OK。reports/v41-*.png 归档截图由 browser.cjs 同步更新。
+- 未推送、未部署 Render。下一棒：负责人真机抽检手机底栏与首页层级；Codex 如改前端渲染请沿用新 CSS 变量（--s1/--s2/--brand/--gold/--red），勿再叠加旧主题覆盖层。
