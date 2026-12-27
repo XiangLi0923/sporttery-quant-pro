@@ -224,3 +224,9 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
 - python -B -m research.night_review → confirmed 1 due 15 archive 477。改用单日查询仍只返回四场且002至004为空，按两轮止损。BBC 和 ESPN 半全场逐场一致，013 的 ESPN 首次连接重置，第二次成功。data/night-20261226 下 review-20261227T012204.json、official-stage-0110.json、espn-stage-0110.json、espn-ht-0110.json、espn-013-0110.json 为本机核查依据。
 - python -B -（内联调用 evaluate 分开暂计，另从比分独立核对75项）→ 11 games, 55 picks, 18 hits; prior+current 26/75; 389 archives graded, 88 pending。python -B -m unittest research.test_night_review → Ran 4 tests in 0.603s, OK。无产品或界面变化。
 - 新增 reports/阶段复盘-2026-12-27-0122.md，增补 project_state.json、工作日志.md 与本账。03:40 和 06:40 任务回查 active，但依赖本机在线。下轮检查体彩有无补全，缺失则单列媒体暂计，保留阶段原件。优先关注高风险组、平局与总进球偏差，未调生产权重。
+
+## [2026-12-27T11:20:12+08:00] M4.1-LIVE-DEPLOYED · 周六正式核验与首轮研究
+- Codex 882f744。新增 research/round1_strength.py、research/test_round1_strength.py、reports/round1-strength-20261227.json、reports/saturday-20261226-final.json、reports/周六终检与首轮验证-2026-12-27.md 和 study-20261225/round1-shadow-20261227.locked.json。增补项目状态、工作日志和本账。线上 v4.1.0 不变。
+- 03:40 及 06:40 因本机离线未执行，017 无临场专档。11:13 执行 python -B -m research.night_review → confirmed 17 due 17 archive 477，pending []。体彩与 BBC 半全场一致，原件 data/night-20261226/review-20261227T111335.json。独立计分 6、10、7、2、5，共 30/85。跨日仍有 1 组未知。
+- python -B -m unittest research.test_round1_strength research.test_night_review research.test_workbench research.test_relay → Ran 49 tests in 5.479s, OK，三条模拟 TimeoutError 为原测试用例。未改界面，未跑浏览器。python -B - 内联两次调用 research.round1_strength.replay()，结果一致，可用 python -B -m research.round1_strength 输出。独立核对 85 个选项及 29 份原档指纹通过。五年库试验未使用无时点的赔率及伤停。11,980 场战力首选 5985→6017，2024 年 Brier 略差，整体平局低估。模型仍为离线候选。
+- 周日001至006 于 11:17:16 封存，数据库 807 至 812。下轮按独立样本核验，低赔同档对照仍不足。请 Antigravity 独立核查时间截点、分年表现和平局误差，未获批准不改生产权重或发布。
