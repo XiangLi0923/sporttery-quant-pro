@@ -1,0 +1,1233 @@
+{
+  "as_of": "2026-12-27T11:13:35.986202+08:00",
+  "official": "https://webapi.sporttery.cn/gateway/uniform/football/getUniformMatchResultV1.qry?matchBeginDate=2026-12-26&matchEndDate=2026-12-27&leagueId=&pageSize=100&pageNo=1&isFix=0&matchPage=1&pcOrWap=1",
+  "commit": "884ce6a",
+  "games": [
+    {
+      "id": 2043681,
+      "num": "周六001",
+      "bbc": "https://www.bbc.com/sport/football/live/crn44y95ykket",
+      "ht": "2:1",
+      "ft": "4:2",
+      "pools": {
+        "HAD": {
+          "pick": "主胜",
+          "actual": "主胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "HHAD": {
+          "pick": "(-1)让负",
+          "actual": "(-1)让胜",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "TTG": {
+          "pick": "3球",
+          "actual": "6球",
+          "rank": 6,
+          "hit": false,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "2:1",
+          "actual": "4:2",
+          "rank": 12,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "胜胜",
+          "actual": "胜胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        }
+      }
+    },
+    {
+      "id": 2043682,
+      "num": "周六002",
+      "bbc": "https://www.bbc.com/sport/football/live/cwkggn2xvxzxt",
+      "ht": "2:0",
+      "ft": "2:0",
+      "pools": {
+        "HAD": {
+          "pick": "主胜",
+          "actual": "主胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "HHAD": {
+          "pick": "(-1)让负",
+          "actual": "(-1)让胜",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        },
+        "TTG": {
+          "pick": "2球",
+          "actual": "2球",
+          "rank": 1,
+          "hit": true,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "1:1",
+          "actual": "2:0",
+          "rank": 4,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "胜胜",
+          "actual": "胜胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        }
+      }
+    },
+    {
+      "id": 2043683,
+      "num": "周六003",
+      "bbc": "https://www.bbc.com/sport/football/live/cwy7786zdg32t",
+      "ht": "1:0",
+      "ft": "1:0",
+      "pools": {
+        "HAD": {
+          "pick": "客胜",
+          "actual": "主胜",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(+1)让胜",
+          "actual": "(+1)让胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "TTG": {
+          "pick": "2球",
+          "actual": "1球",
+          "rank": 4,
+          "hit": false,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "1:1",
+          "actual": "1:0",
+          "rank": 7,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "负负",
+          "actual": "胜胜",
+          "rank": 4,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043684,
+      "num": "周六004",
+      "bbc": "https://www.bbc.com/sport/football/live/cmlyyz8lrn1jt",
+      "ht": "0:0",
+      "ft": "2:1",
+      "pools": {
+        "HAD": {
+          "pick": "主胜",
+          "actual": "主胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "HHAD": {
+          "pick": "(-1)让负",
+          "actual": "(-1)让平",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "TTG": {
+          "pick": "3球",
+          "actual": "3球",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "CRS": {
+          "pick": "1:1",
+          "actual": "2:1",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "胜胜",
+          "actual": "平胜",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043685,
+      "num": "周六005",
+      "bbc": "https://www.bbc.com/sport/football/live/cr5yy3dex763t",
+      "ht": "0:1",
+      "ft": "0:2",
+      "pools": {
+        "HAD": {
+          "pick": "主胜",
+          "actual": "客胜",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(-1)让负",
+          "actual": "(-1)让负",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "TTG": {
+          "pick": "2球",
+          "actual": "2球",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "CRS": {
+          "pick": "1:0",
+          "actual": "0:2",
+          "rank": 13,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "胜胜",
+          "actual": "负负",
+          "rank": 4,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043686,
+      "num": "周六006",
+      "bbc": "https://www.bbc.com/sport/football/live/cm3vvkx4l22xt",
+      "ht": "1:0",
+      "ft": "1:0",
+      "pools": {
+        "HAD": {
+          "pick": "主胜",
+          "actual": "主胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "HHAD": {
+          "pick": "(-1)让负",
+          "actual": "(-1)让平",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "TTG": {
+          "pick": "2球",
+          "actual": "1球",
+          "rank": 4,
+          "hit": false,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "1:1",
+          "actual": "1:0",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "胜胜",
+          "actual": "胜胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        }
+      }
+    },
+    {
+      "id": 2043687,
+      "num": "周六007",
+      "bbc": "https://www.bbc.com/sport/football/live/c62kkdjw0232t",
+      "ht": "0:0",
+      "ft": "0:0",
+      "pools": {
+        "HAD": {
+          "pick": "客胜",
+          "actual": "平局",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(+1)让胜",
+          "actual": "(+1)让胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "TTG": {
+          "pick": "3球",
+          "actual": "0球",
+          "rank": 8,
+          "hit": false,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "1:2",
+          "actual": "0:0",
+          "rank": 10,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "负负",
+          "actual": "平平",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043688,
+      "num": "周六008",
+      "bbc": "https://www.bbc.com/sport/football/live/cmqjjrlk0e9vt",
+      "ht": "0:0",
+      "ft": "1:1",
+      "pools": {
+        "HAD": {
+          "pick": "主胜",
+          "actual": "平局",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(-1)让负",
+          "actual": "(-1)让负",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "TTG": {
+          "pick": "2球",
+          "actual": "2球",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "CRS": {
+          "pick": "1:1",
+          "actual": "1:1",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "HAFU": {
+          "pick": "胜胜",
+          "actual": "平平",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043689,
+      "num": "周六009",
+      "bbc": "https://www.bbc.com/sport/football/live/cmlyy6w4v5gxt",
+      "ht": "0:2",
+      "ft": "1:2",
+      "pools": {
+        "HAD": {
+          "pick": "主胜",
+          "actual": "客胜",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(-1)让负",
+          "actual": "(-1)让负",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "TTG": {
+          "pick": "2球",
+          "actual": "3球",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "1:0",
+          "actual": "1:2",
+          "rank": 7,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "胜胜",
+          "actual": "负负",
+          "rank": 4,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043690,
+      "num": "周六010",
+      "bbc": "https://www.bbc.com/sport/football/live/cmgeeyd4jnpjt",
+      "ht": "1:1",
+      "ft": "1:1",
+      "pools": {
+        "HAD": {
+          "pick": "主胜",
+          "actual": "平局",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(-1)让负",
+          "actual": "(-1)让负",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "TTG": {
+          "pick": "3球",
+          "actual": "2球",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "2:1",
+          "actual": "1:1",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "胜胜",
+          "actual": "平平",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043691,
+      "num": "周六011",
+      "bbc": "https://www.bbc.com/sport/football/live/cmrrr5l497v4t",
+      "ht": "1:0",
+      "ft": "2:2",
+      "pools": {
+        "HAD": {
+          "pick": "主胜",
+          "actual": "平局",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(-1)让负",
+          "actual": "(-1)让负",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "TTG": {
+          "pick": "3球",
+          "actual": "4球",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "2:1",
+          "actual": "2:2",
+          "rank": 7,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "胜胜",
+          "actual": "胜平",
+          "rank": 6,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043692,
+      "num": "周六012",
+      "bbc": "https://www.bbc.com/sport/football/live/cj3vvkx4l5r7t",
+      "ht": "0:1",
+      "ft": "0:1",
+      "pools": {
+        "HAD": {
+          "pick": "主胜",
+          "actual": "客胜",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(-1)让负",
+          "actual": "(-1)让负",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "TTG": {
+          "pick": "3球",
+          "actual": "1球",
+          "rank": 5,
+          "hit": false,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "2:1",
+          "actual": "0:1",
+          "rank": 11,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "胜胜",
+          "actual": "负负",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043693,
+      "num": "周六013",
+      "bbc": "https://www.bbc.com/sport/football/live/cw1ll456gpvzt",
+      "ht": "0:1",
+      "ft": "0:2",
+      "pools": {
+        "HAD": {
+          "pick": "客胜",
+          "actual": "客胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "HHAD": {
+          "pick": "(+1)让胜",
+          "actual": "(+1)让负",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        },
+        "TTG": {
+          "pick": "2球",
+          "actual": "2球",
+          "rank": 1,
+          "hit": true,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "1:1",
+          "actual": "0:2",
+          "rank": 4,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "负负",
+          "actual": "负负",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        }
+      }
+    },
+    {
+      "id": 2043694,
+      "num": "周六014",
+      "bbc": "https://www.bbc.com/sport/football/live/cw2443pj5nrvt",
+      "ht": "0:0",
+      "ft": "0:0",
+      "pools": {
+        "HAD": {
+          "pick": "客胜",
+          "actual": "平局",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(+1)让胜",
+          "actual": "(+1)让胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "TTG": {
+          "pick": "2球",
+          "actual": "0球",
+          "rank": 5,
+          "hit": false,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "1:1",
+          "actual": "0:0",
+          "rank": 4,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "负负",
+          "actual": "平平",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043695,
+      "num": "周六015",
+      "bbc": "https://www.bbc.com/sport/football/live/c60qqzexdw0jt",
+      "ht": "1:1",
+      "ft": "2:1",
+      "pools": {
+        "HAD": {
+          "pick": "客胜",
+          "actual": "主胜",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(+1)让胜",
+          "actual": "(+1)让胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "TTG": {
+          "pick": "3球",
+          "actual": "3球",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "CRS": {
+          "pick": "1:1",
+          "actual": "2:1",
+          "rank": 5,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "负负",
+          "actual": "平胜",
+          "rank": 5,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043696,
+      "num": "周六016",
+      "bbc": "https://www.bbc.com/sport/football/live/cmqjjrlk0p87t",
+      "ht": "0:1",
+      "ft": "1:1",
+      "pools": {
+        "HAD": {
+          "pick": "客胜",
+          "actual": "平局",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "HHAD": {
+          "pick": "(+1)让负",
+          "actual": "(+1)让胜",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "TTG": {
+          "pick": "3球",
+          "actual": "2球",
+          "rank": 2,
+          "hit": false,
+          "market_hit": false
+        },
+        "CRS": {
+          "pick": "1:2",
+          "actual": "1:1",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        },
+        "HAFU": {
+          "pick": "负负",
+          "actual": "负平",
+          "rank": 6,
+          "hit": false,
+          "market_hit": false
+        }
+      }
+    },
+    {
+      "id": 2043697,
+      "num": "周六017",
+      "bbc": "https://www.bbc.com/sport/football/live/cm200679g4e5t",
+      "ht": "1:2",
+      "ft": "1:2",
+      "pools": {
+        "HAD": {
+          "pick": "客胜",
+          "actual": "客胜",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "HHAD": {
+          "pick": "(+1)让胜",
+          "actual": "(+1)让平",
+          "rank": 3,
+          "hit": false,
+          "market_hit": false
+        },
+        "TTG": {
+          "pick": "3球",
+          "actual": "3球",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "CRS": {
+          "pick": "1:2",
+          "actual": "1:2",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        },
+        "HAFU": {
+          "pick": "负负",
+          "actual": "负负",
+          "rank": 1,
+          "hit": true,
+          "market_hit": true
+        }
+      }
+    }
+  ],
+  "old": {
+    "HAD": {
+      "n": 4,
+      "hit": 3,
+      "market_hit": 3
+    },
+    "HHAD": {
+      "n": 4,
+      "hit": 1,
+      "market_hit": 1
+    },
+    "TTG": {
+      "n": 4,
+      "hit": 2,
+      "market_hit": 1
+    },
+    "CRS": {
+      "n": 4,
+      "hit": 0,
+      "market_hit": 0
+    },
+    "HAFU": {
+      "n": 4,
+      "hit": 2,
+      "market_hit": 2
+    }
+  },
+  "prospective": {
+    "HAD": {
+      "n": 13,
+      "hit": 3,
+      "market_hit": 3
+    },
+    "HHAD": {
+      "n": 13,
+      "hit": 9,
+      "market_hit": 9
+    },
+    "TTG": {
+      "n": 13,
+      "hit": 5,
+      "market_hit": 4
+    },
+    "CRS": {
+      "n": 13,
+      "hit": 2,
+      "market_hit": 2
+    },
+    "HAFU": {
+      "n": 13,
+      "hit": 3,
+      "market_hit": 3
+    }
+  },
+  "groups": {
+    "A": {
+      "model": {
+        "coverage": 13,
+        "settled": 13,
+        "hits": 3,
+        "brier": 0.83564,
+        "net": -7.34,
+        "drawdown": 8.04
+      },
+      "market": {
+        "coverage": 13,
+        "settled": 13,
+        "hits": 3,
+        "brier": 0.85288,
+        "net": -7.34,
+        "drawdown": 8.04
+      }
+    },
+    "B": {
+      "model": {
+        "coverage": 4,
+        "settled": 4,
+        "hits": 2,
+        "brier": 0.65244,
+        "net": -0.23,
+        "drawdown": 0.93
+      },
+      "market": {
+        "coverage": 4,
+        "settled": 4,
+        "hits": 2,
+        "brier": 0.65223,
+        "net": -0.23,
+        "drawdown": 0.93
+      }
+    },
+    "C": {
+      "model": {
+        "coverage": 13,
+        "settled": 13,
+        "hits": 2,
+        "brier": 0.83803,
+        "net": -9.23,
+        "drawdown": 9.93
+      },
+      "market": {
+        "coverage": 13,
+        "settled": 13,
+        "hits": 3,
+        "brier": 0.85288,
+        "net": -7.34,
+        "drawdown": 8.04
+      }
+    }
+  },
+  "combos": [
+    {
+      "at": "2026-12-26T12:30:06+08:00",
+      "key": "anchor_2x1",
+      "legs": [
+        null,
+        false
+      ],
+      "straight": "未中"
+    },
+    {
+      "at": "2026-12-26T12:30:06+08:00",
+      "key": "sameday_2x1",
+      "legs": [
+        true,
+        false
+      ],
+      "straight": "未中"
+    },
+    {
+      "at": "2026-12-26T12:30:06+08:00",
+      "key": "value_2x1",
+      "legs": [
+        null,
+        null
+      ],
+      "straight": "待定"
+    },
+    {
+      "at": "2026-12-26T20:15:47+08:00",
+      "key": "upside_3x1",
+      "legs": [
+        false,
+        true,
+        false
+      ],
+      "straight": "未中",
+      "3x4": [
+        "未中",
+        "未中",
+        "未中",
+        "未中"
+      ]
+    },
+    {
+      "at": "2026-12-26T20:15:47+08:00",
+      "key": "anchor_2x1",
+      "legs": [
+        null,
+        false
+      ],
+      "straight": "未中"
+    },
+    {
+      "at": "2026-12-26T22:34:40+08:00",
+      "key": "anchor_2x1",
+      "legs": [
+        null,
+        false
+      ],
+      "straight": "未中"
+    },
+    {
+      "at": "2026-12-26T22:34:40+08:00",
+      "key": "value_2x1",
+      "legs": [
+        true,
+        false
+      ],
+      "straight": "未中"
+    },
+    {
+      "at": "2026-12-26T22:34:40+08:00",
+      "key": "upside_3x1",
+      "legs": [
+        false,
+        false,
+        false
+      ],
+      "straight": "未中",
+      "3x4": [
+        "未中",
+        "未中",
+        "未中",
+        "未中"
+      ]
+    }
+  ],
+  "early": {
+    "2043681": {
+      "HAD": {
+        "pick": "主胜",
+        "actual": "主胜",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      },
+      "HHAD": {
+        "pick": "(-1)让负",
+        "actual": "(-1)让胜",
+        "rank": 2,
+        "hit": false,
+        "market_hit": false
+      },
+      "TTG": {
+        "pick": "3球",
+        "actual": "6球",
+        "rank": 5,
+        "hit": false,
+        "market_hit": false
+      },
+      "CRS": {
+        "pick": "2:1",
+        "actual": "4:2",
+        "rank": 13,
+        "hit": false,
+        "market_hit": false
+      },
+      "HAFU": {
+        "pick": "胜胜",
+        "actual": "胜胜",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      }
+    },
+    "2043682": {
+      "HAD": {
+        "pick": "主胜",
+        "actual": "主胜",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      },
+      "HHAD": {
+        "pick": "(-1)让负",
+        "actual": "(-1)让胜",
+        "rank": 3,
+        "hit": false,
+        "market_hit": false
+      },
+      "TTG": {
+        "pick": "2球",
+        "actual": "2球",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      },
+      "CRS": {
+        "pick": "1:1",
+        "actual": "2:0",
+        "rank": 4,
+        "hit": false,
+        "market_hit": false
+      },
+      "HAFU": {
+        "pick": "胜胜",
+        "actual": "胜胜",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      }
+    },
+    "2043685": {
+      "HAD": {
+        "pick": "主胜",
+        "actual": "客胜",
+        "rank": 3,
+        "hit": false,
+        "market_hit": false
+      },
+      "HHAD": {
+        "pick": "(-1)让负",
+        "actual": "(-1)让负",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      },
+      "TTG": {
+        "pick": "2球",
+        "actual": "2球",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      },
+      "CRS": {
+        "pick": "1:1",
+        "actual": "0:2",
+        "rank": 11,
+        "hit": false,
+        "market_hit": false
+      },
+      "HAFU": {
+        "pick": "胜胜",
+        "actual": "负负",
+        "rank": 4,
+        "hit": false,
+        "market_hit": false
+      }
+    },
+    "2043686": {
+      "HAD": {
+        "pick": "主胜",
+        "actual": "主胜",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      },
+      "HHAD": {
+        "pick": "(-1)让负",
+        "actual": "(-1)让平",
+        "rank": 2,
+        "hit": false,
+        "market_hit": false
+      },
+      "TTG": {
+        "pick": "2球",
+        "actual": "1球",
+        "rank": 4,
+        "hit": false,
+        "market_hit": false
+      },
+      "CRS": {
+        "pick": "1:1",
+        "actual": "1:0",
+        "rank": 3,
+        "hit": false,
+        "market_hit": false
+      },
+      "HAFU": {
+        "pick": "胜胜",
+        "actual": "胜胜",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      }
+    },
+    "2043687": {
+      "HAD": {
+        "pick": "客胜",
+        "actual": "平局",
+        "rank": 2,
+        "hit": false,
+        "market_hit": false
+      },
+      "HHAD": {
+        "pick": "(+1)让胜",
+        "actual": "(+1)让胜",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      },
+      "TTG": {
+        "pick": "3球",
+        "actual": "0球",
+        "rank": 7,
+        "hit": false,
+        "market_hit": false
+      },
+      "CRS": {
+        "pick": "1:1",
+        "actual": "0:0",
+        "rank": 9,
+        "hit": false,
+        "market_hit": false
+      },
+      "HAFU": {
+        "pick": "负负",
+        "actual": "平平",
+        "rank": 3,
+        "hit": false,
+        "market_hit": false
+      }
+    },
+    "2043696": {
+      "HAD": {
+        "pick": "客胜",
+        "actual": "平局",
+        "rank": 2,
+        "hit": false,
+        "market_hit": false
+      },
+      "HHAD": {
+        "pick": "(+1)让负",
+        "actual": "(+1)让胜",
+        "rank": 2,
+        "hit": false,
+        "market_hit": false
+      },
+      "TTG": {
+        "pick": "3球",
+        "actual": "2球",
+        "rank": 2,
+        "hit": false,
+        "market_hit": false
+      },
+      "CRS": {
+        "pick": "0:2",
+        "actual": "1:1",
+        "rank": 3,
+        "hit": false,
+        "market_hit": false
+      },
+      "HAFU": {
+        "pick": "负负",
+        "actual": "负平",
+        "rank": 6,
+        "hit": false,
+        "market_hit": false
+      }
+    },
+    "2043697": {
+      "HAD": {
+        "pick": "客胜",
+        "actual": "客胜",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      },
+      "HHAD": {
+        "pick": "(+1)让胜",
+        "actual": "(+1)让平",
+        "rank": 3,
+        "hit": false,
+        "market_hit": false
+      },
+      "TTG": {
+        "pick": "3球",
+        "actual": "3球",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      },
+      "CRS": {
+        "pick": "1:1",
+        "actual": "1:2",
+        "rank": 2,
+        "hit": false,
+        "market_hit": true
+      },
+      "HAFU": {
+        "pick": "负负",
+        "actual": "负负",
+        "rank": 1,
+        "hit": true,
+        "market_hit": true
+      }
+    }
+  },
+  "daily": {
+    "midday_main": false,
+    "midday_market": false,
+    "midday_shadow": false,
+    "current_main": false,
+    "current_market": false,
+    "current_shadow": false,
+    "first_main": false
+  },
+  "history": {
+    "count": 477,
+    "hits": {
+      "HAD": 202,
+      "HHAD": 214,
+      "TTG": 202,
+      "CRS": 63,
+      "HAFU": 185
+    }
+  }
+}
