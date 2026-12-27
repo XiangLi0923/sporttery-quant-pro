@@ -72,6 +72,14 @@
     "review_command": "python -B -m research.night_review",
     "scheduled_local_times": ["2026-12-27T01:10:00+08:00", "2026-12-27T03:40:00+08:00", "2026-12-27T06:40:00+08:00"]
   },
+  "form_evidence_20261227": {
+    "commit": "64466ef",
+    "scope": "五场赛前判断与近况口径离线复核。生产未改动。",
+    "report": "reports/五场判断复原-2026-12-27.md",
+    "evidence": "reports/五场逐场底表-2026-12-27.md",
+    "check": "10 队排名积分、20 组近况与主客战绩交叉验证。67 项测试通过。",
+    "pending": "核准 last 和 eachHomeAway 等字段含义，复查模型和预警的调用链，未验证前勿调整线上。"
+  },
   "reverse_seven_20261227": {
     "commit": "033891e",
     "scope": "M4.1-LIVE-DEPLOYED 离线研究，线上不变",

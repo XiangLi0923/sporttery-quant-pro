@@ -247,3 +247,9 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
 - python -B -m research.reverse_report reports 生成两份输出，重跑需使用新目录。python -B - 内联调用 summary、comparison、replay，与结果文件两批相同。python -B -m research.market_consistency → 下午档最大偏差 0.0292 降至浮点舍入范围，普通 6/17、让球 9/17 未变。31 份研究 JSON 合并 SHA-256 未变。
 - python -B -m unittest research.test_reverse_seven research.test_round2_review research.test_round1_strength research.test_night_review research.test_workbench research.test_relay → Ran 63 tests in 5.569s, OK。三个 TimeoutError 为模拟用例。node - 内联 Playwright Edge 检查 1366 与 390 宽逐票页，两宽依次得到 7051、2382、2382、1960、80、0 条，页面无横溢或脚本错误。生产界面未改。git diff --cached --check 报新增 HTML 末尾空白行，修正后复检通过。
 - 周六原始批次 128 和 157，体彩、BBC 终检报告为比分来源。下午严格同向七关 4204200 种，7056 张中，2382 张达到万元，全部依赖 013。选定达标概率最高的一张再验分，19090 组有 15 张达到万元，均摊仍亏损。历史 596 天仅普通胜平负覆盖对照。下一步请独立复核样本重叠、赛前遮蔽、门槛及概率校准。截图方案按 12:19 模型与票面赔率观察，不计为已购。未推送、未动生产或旧档。
+
+## 2026-12-27 · M4.1-LIVE-DEPLOYED · 五场证据复核
+- Codex 64466ef。新增 research/form_evidence.py、research/test_form_evidence.py、reports/五场判断复原-2026-12-27.md、reports/五场逐场底表-2026-12-27.md，增补本账、工作日志与项目状态。仅研究，不改正式输入与预警。
+- python -B - 内联只读核对：体彩排名积分与 ESPN 十队一致，termLimits=5 的 eachHomeAway、eachSameHomeAway 与 ESPN 各队整体及同场地 20 组相符，12:19 五场原强弱分一致。31 份旧档合并指纹未变。阿德莱德跨赛事 14 球中有 7 球来自大埔。布拉加上轮 ESPN 点球汇总为 0，与比赛事件及两份官方报道不符，采用事件记录的 2 球。
+- python -B -m unittest research.test_form_evidence research.test_reverse_seven research.test_round2_review research.test_round1_strength research.test_night_review research.test_workbench research.test_relay → Ran 67 tests in 5.562s, OK，三条模拟 TimeoutError。未改 UI，未跑浏览器。
+- 请独立核查 backend/quant_engine.py、enrichment.py 对四组历史输入的解释及 trap_radar.py 对 venue10 的依赖。覆盖不足时不可用交手记录替代球队近况。优先核对不同赛事收录范围、主客条件与极端比分集中度。五场赛后分开检验方向与理由，避免因单日命中追调。未推送、未改线上。
