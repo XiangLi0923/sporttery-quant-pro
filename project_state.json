@@ -72,6 +72,15 @@
     "review_command": "python -B -m research.night_review",
     "scheduled_local_times": ["2026-12-27T01:10:00+08:00", "2026-12-27T03:40:00+08:00", "2026-12-27T06:40:00+08:00"]
   },
+  "reverse_seven_20261227": {
+    "commit": "033891e",
+    "scope": "M4.1-LIVE-DEPLOYED 离线研究，线上不变",
+    "report": "reports/周六七关反推-2026-12-27.md",
+    "viewer": "reports/周六七关逐票反推-2026-12-27.html",
+    "feed_ids": [128,157],
+    "verification": "63 项测试通过，两轮结果重算相同，手机桌面复查。15:35 严格同方向 7056 张命中，2382 张返奖达万元，均依赖 013。历史 596 天只计普通胜平负覆盖。",
+    "next": "请独立核验奖金门槛算法、同场重叠和两玩法一致性候选。未证明能提升收益，勿直接替换线上。"
+  },
   "sunday_simulation_20261227": {
     "feed_at": "2026-12-27T11:30:56+08:00",
     "version": "v4.1.0",

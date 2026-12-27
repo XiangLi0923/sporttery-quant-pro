@@ -241,3 +241,9 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
 - 新增 reports/周日模拟组合-2026-12-27-1130.md，增补 project_state.json、工作日志.md、本账。11:30:56 至 11:30:57 预测记录 816 至 821。A 级体彩赔率两处一致，B 级 ESPN 核对 6 场赛程。阵容待核实。
 - python -B -（内联调用 app.app.test_client().get('/api/dashboard?refresh=1')、evaluate_ticket 和逐项断言）输出 3 slips, 8 legs verified。自动二串一 27.65%，另组三串一 14.28%，自动高倍对照 2.80%。概率与理论净回报按各场独立复算，六份本机记录校验通过。文档记录，未动程序、界面、实账和封存档。
 - 赛后以本报告的三组条件分别核验。另组方案包含同一份二串一，两份结果不能当作独立样本。与 11:17 离线实验分开。
+
+## 2026-12-27 · M4.1-LIVE-DEPLOYED · 七关反推研究
+- Codex 033891e。新增 research/{reverse_seven,prize_comparison,ticket_history,market_consistency,reverse_report,test_reverse_seven}.py、research/reverse_view.html、reports/reverse-seven-20261227.json、reports/周六七关反推-2026-12-27.md、reports/周六七关逐票反推-2026-12-27.html。同步 project_state.json、工作日志.md 和本账。
+- python -B -m research.reverse_report reports 生成两份输出，重跑需使用新目录。python -B - 内联调用 summary、comparison、replay，与结果文件两批相同。python -B -m research.market_consistency → 下午档最大偏差 0.0292 降至浮点舍入范围，普通 6/17、让球 9/17 未变。31 份研究 JSON 合并 SHA-256 未变。
+- python -B -m unittest research.test_reverse_seven research.test_round2_review research.test_round1_strength research.test_night_review research.test_workbench research.test_relay → Ran 63 tests in 5.569s, OK。三个 TimeoutError 为模拟用例。node - 内联 Playwright Edge 检查 1366 与 390 宽逐票页，两宽依次得到 7051、2382、2382、1960、80、0 条，页面无横溢或脚本错误。生产界面未改。git diff --cached --check 报新增 HTML 末尾空白行，修正后复检通过。
+- 周六原始批次 128 和 157，体彩、BBC 终检报告为比分来源。下午严格同向七关 4204200 种，7056 张中，2382 张达到万元，全部依赖 013。选定达标概率最高的一张再验分，19090 组有 15 张达到万元，均摊仍亏损。历史 596 天仅普通胜平负覆盖对照。下一步请独立复核样本重叠、赛前遮蔽、门槛及概率校准。截图方案按 12:19 模型与票面赔率观察，不计为已购。未推送、未动生产或旧档。
