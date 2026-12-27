@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>周六七关复盘 · 2026.12.26</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#173b35;font:15px/1.65 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1160px;margin:auto;padding:24px 16px}header{background:#103e36;color:#fbfbef;padding:28px;border-radius:16px}h1{font-size:clamp(23px,4vw,34px);margin:8px 0}h2{font-size:19px;margin:20px 0 8px}header small{color:#b8ddc3;letter-spacing:2px}p{margin:6px 0}section{background:white;padding:18px;margin:14px 0;border:1px solid #dce6dc;border-radius:12px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}button,input,select{font:inherit;padding:7px 10px;border:1px solid #b4c8bf;border-radius:7px;background:#fff;color:inherit;max-width:100%}button{background:#166555;color:white;cursor:pointer}button:disabled{opacity:.45}input{width:112px}.wide{width:260px}label{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%}.scroll{overflow:auto}table{white-space:nowrap;border-collapse:collapse;text-align:right;width:100%;font-size:14px}td,th{padding:9px 10px;border-bottom:1px solid #e2eae3}th{background:#eff4ef}td:first-child,th:first-child{text-align:left}small,footer{color:#546e69}#count{font-weight:bold;margin:14px 0}strong{color:#a7431d}#custom{padding:10px 0}.note{background:#fff6df;padding:10px 14px;border-radius:8px}#pager{justify-content:center;margin-top:14px}#summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:18px}b{display:block;font-size:22px;color:#e0f7aa}
+</style>
+<main><header><small>周六复盘　/　2026.12.26　/　赛后反推</small>
+<h1>能中奖，和能中多少，是两个问题</h1>
+<p>周六 17 场，七关，三场双选，8 注 × 2 倍，共 32 元。以下都是已结束比赛的模拟结果。</p>
+<div id="summary"></div></header>
+<section>
+<div class="row"><label>盘口<select id="time"><option value="1">15:35 · v4 核心</option><option value="0">12:30 · 早版对照</option></select></label>
+<label>查看<select id="mode"><option value="0">照截图方向的全部命中票</option><option value="1">同票型 · 任意七场与让球位置</option></select></label>
+<label>返奖门槛<select id="cut"><option value="0">任意中奖</option><option value="1">≥ 1,000 元</option><option value="2" selected>≥ 1,945.84 元</option><option value="3">≥ 10,000 元</option></select></label></div>
+<div id="custom" hidden><p>前两场选让球，后五场选普通胜平负。输入 7 个不同场号，列出该组全部 80 张事后命中票。共有 408,408 组。</p>
+<label>场号<input class="wide" id="seven" value="11 13 15 5 7 9 16"><button id="use">查看这组</button></label></div>
+<p id="help"></p><div class="row"><label>包含场号<input id="search" placeholder="例如 5 13"></label><label>排序<select id="sort"><option value="paid">模拟返奖</option><option value="goal">赛前达标概率</option><option value="hit">赛前中奖概率</option><option value="ev">理论净回报率</option></select></label></div>
+<div id="count"></div><p class="note">每行是一张完整票。<strong>所有照截图方向的命中票都包括 013 布莱克本 0:2 伯明翰。</strong> 同场反复出现，不能将各行概率相加。返奖含本金。</p>
+<div class="scroll"><table><thead><tr><th>场号与方向</th><th>模拟返奖</th><th>中奖概率</th><th>落空风险</th><th>达标概率</th><th>理论净回报率</th></tr></thead><tbody id="list"></tbody></table></div>
+<div class="row" id="pager"><button id="prev">上一页</button><label>第<input id="page" type="number" min="1" value="1">页</label><span id="pages"></span><button id="next">下一页</button></div>
+</section>
+<section><h2>逐场核对</h2><p>胜平负和让球胜平负均按主队视角，列出当时概率和赔率。样本是对应玩法的历史有效样本，横线表示该时点缺失。</p>
+<div class="scroll"><table><thead><tr><th>场号与主客队</th><th>结果</th><th>让球</th><th>普通胜 / 平 / 负</th><th>普通赔率</th><th>让胜 / 平 / 负</th><th>让球赔率</th><th>样本 普通 / 让球</th></tr></thead><tbody id="games"></tbody></table></div></section>
+<footer>数据来自中国竞彩网 2026-12-26 两次赛前留档，12-27 体彩与 BBC 双源核分。按场间独立估算，组合无独立历史有效样本。按每注 2 元先四舍五入至分再乘二，仅为模拟，未扣税。仅含每场一种玩法的固定票型，未覆盖其他串法。每张票达标概率是 8 注中返奖达到门槛的互斥结果概率之和。此页离线运行，不接受新比赛或投注。</footer></main>
+<script>
+const batches=__DATA__;
+const $=id=>document.getElementById(id), pct=x=>(x*100).toFixed(4)+'%', names=['胜','平','负'];
+const show=n=>n.toLocaleString('zh-CN'), money=n=>n.toFixed(2);
+function combinations(xs,k){
+ if(!k)return [[]];
+ return xs.flatMap((x,i)=>combinations(xs.slice(i+1),k-1).map(a=>[x,...a]));
+}
+function oddsPay(os){return Math.floor(os.reduce((a,b)=>a*b,200)+.5+1e-8)*2/100}
+function calc(g,ids,opts){
+ const ms=ids.map((x,k)=>g[x][k<2?'HHAD':'HAD']);
+ let paths=[[1,[]]];
+ opts.forEach((list,k)=>{const m=ms[k];paths=paths.flatMap(([p,od])=>list.map(x=>[p*m.p[x],[...od,m.odds[x]]]))});
+ const paid=oddsPay(ms.map(m=>m.odds[m.win]));
+ let hit=0,ev=-1,targets=[0,0,0,0];
+ for(const [p,o] of paths){
+  const amt=oddsPay(o);hit+=p;ev+=amt*p/32;
+  [0,1000,1945.84,10000].forEach((c,i)=>{if(amt>=c)targets[i]+=p});
+ }
+ const title=ids.map((x,k)=>g[x].num+(k<2?'让':'')+opts[k].map(v=>names[v]).join('')).join(' · ');
+ return {ids,paid,hit,targets,ev,title};
+}
+function fixed(g){
+ const all=g.map((_,i)=>i), get=(l)=>all.filter(i=>g[i].line===l&&g[i].HHAD.win===2);
+ const rows=[];
+ for(const i of get(-1))for(const j of get(1)){
+  const rest=all.filter(t=>t!==i&&t!==j);
+  for(const h of rest.filter(t=>g[t].HAD.win===0))for(const a of rest.filter(t=>g[t].HAD.win===2))
+   for(const ds of combinations(rest.filter(t=>t!==a&&g[t].HAD.win!==0),3))
+    rows.push(calc(g,[i,j,h,a,...ds],[[2],[2],[0],[2],[1,2],[1,2],[1,2]]));
+ }
+ return rows;
+}
+function flexible(g,ids){
+ const rows=[];
+ for(const ds of combinations([2,3,4,5,6],3))for(let b=0;b<8;b++){
+  const opts=ids.map((x,k)=>{
+   const w=g[x][k<2?'HHAD':'HAD'].win, j=ds.indexOf(k);
+   return j<0?[w]:[w,[0,1,2].filter(y=>y!==w)[(b>>j)&1]].sort();
+  });
+  rows.push(calc(g,ids,opts));
+ }
+ return rows;
+}
+let rows=[],filtered=[],page=1;
+const parse=s=>s.trim()?s.trim().split(/[ ,，、]+/).map(x=>Number(x)-1):[];
+function rebuild(){
+ const g=batches[+$('time').value],custom=+$('mode').value,ids=parse($('seven').value);
+ $('custom').hidden=!custom;
+ $('help').textContent=custom?'每组 10 种双选位置，每种有 8 种能覆盖实际结果的选法。':'按顺序为主让一球让负、主受让一球让负、主胜、客胜、三场平负。共 4,204,200 张可能票。';
+ rows=custom?(ids.length===7&&new Set(ids).size===7&&ids.every(i=>g[i])?flexible(g,ids):[]):fixed(g);
+ $('games').innerHTML=g.map(m=>'<tr>'+[m.num+' '+m.teams,m.ft,m.line,m.HAD.p.map(pct).join(' / '),m.HAD.odds.join(' / '),m.HHAD.p.map(pct).join(' / '),m.HHAD.odds.join(' / '),[m.HAD,m.HHAD].map(a=>a.n?Math.round(a.n):'—').join(' / ')].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+ update();
+}
+function update(){
+ const key=$('sort').value,idx=+$('cut').value,threshold=[0,1000,1945.84,10000][idx],wanted=parse($('search').value);
+ filtered=rows.filter(r=>r.paid>=threshold&&wanted.every(i=>r.ids.includes(i)));
+ filtered.forEach(r=>r.goal=r.targets[idx]);filtered.sort((a,b)=>b[key]-a[key]);
+ const med=filtered.map(r=>r.goal).sort((a,b)=>a-b),n=med.length;
+ $('summary').innerHTML=[['当前范围命中票',show(rows.length)],['符合筛选',show(n)],['达标概率中位数',n?pct((med[(n-1)>>1]+med[n>>1])/2):'—'],['筛选后最高返奖',n?'¥'+money(Math.max(...filtered.map(r=>r.paid))):'—']].map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('');
+ $('count').textContent=rows.length?'符合筛选的历史票共 '+show(n)+' 张':'请输入 7 个不同的 1 至 17 的整数';
+ render(1);
+}
+function render(p){
+ const last=Math.max(1,Math.ceil(filtered.length/25));page=Math.max(1,Math.min(last,Math.floor(p)||1));
+ $('list').innerHTML=filtered.slice((page-1)*25,page*25).map(r=>'<tr>'+[r.title,money(r.paid),pct(r.hit),pct(1-r.hit),pct(r.goal),pct(r.ev)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+ $('prev').disabled=page===1;$('next').disabled=page===last;$('page').value=page;$('pages').textContent='共 '+last+' 页';
+}
+$('prev').onclick=()=>render(page-1);$('next').onclick=()=>render(page+1);$('page').onchange=()=>render(+$('page').value);
+$('mode').onchange=$('time').onchange=$('use').onclick=rebuild;
+$('sort').onchange=$('cut').onchange=$('search').oninput=update;
+rebuild();
+</script></html>

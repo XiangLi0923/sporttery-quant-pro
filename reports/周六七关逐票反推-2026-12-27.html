@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>周六七关复盘 · 2026.12.26</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#173b35;font:15px/1.65 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1160px;margin:auto;padding:24px 16px}header{background:#103e36;color:#fbfbef;padding:28px;border-radius:16px}h1{font-size:clamp(23px,4vw,34px);margin:8px 0}h2{font-size:19px;margin:20px 0 8px}header small{color:#b8ddc3;letter-spacing:2px}p{margin:6px 0}section{background:white;padding:18px;margin:14px 0;border:1px solid #dce6dc;border-radius:12px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}button,input,select{font:inherit;padding:7px 10px;border:1px solid #b4c8bf;border-radius:7px;background:#fff;color:inherit;max-width:100%}button{background:#166555;color:white;cursor:pointer}button:disabled{opacity:.45}input{width:112px}.wide{width:260px}label{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%}.scroll{overflow:auto}table{white-space:nowrap;border-collapse:collapse;text-align:right;width:100%;font-size:14px}td,th{padding:9px 10px;border-bottom:1px solid #e2eae3}th{background:#eff4ef}td:first-child,th:first-child{text-align:left}small,footer{color:#546e69}#count{font-weight:bold;margin:14px 0}strong{color:#a7431d}#custom{padding:10px 0}.note{background:#fff6df;padding:10px 14px;border-radius:8px}#pager{justify-content:center;margin-top:14px}#summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:18px}b{display:block;font-size:22px;color:#e0f7aa}
+</style>
+<main><header><small>周六复盘　/　2026.12.26　/　赛后反推</small>
+<h1>能中奖，和能中多少，是两个问题</h1>
+<p>周六 17 场，七关，三场双选，8 注 × 2 倍，共 32 元。以下都是已结束比赛的模拟结果。</p>
+<div id="summary"></div></header>
+<section>
+<div class="row"><label>盘口<select id="time"><option value="1">15:35 · v4 核心</option><option value="0">12:30 · 早版对照</option></select></label>
+<label>查看<select id="mode"><option value="0">照截图方向的全部命中票</option><option value="1">同票型 · 任意七场与让球位置</option></select></label>
+<label>返奖门槛<select id="cut"><option value="0">任意中奖</option><option value="1">≥ 1,000 元</option><option value="2" selected>≥ 1,945.84 元</option><option value="3">≥ 10,000 元</option></select></label></div>
+<div id="custom" hidden><p>前两场选让球，后五场选普通胜平负。输入 7 个不同场号，列出该组全部 80 张事后命中票。共有 408,408 组。</p>
+<label>场号<input class="wide" id="seven" value="11 13 15 5 7 9 16"><button id="use">查看这组</button></label></div>
+<p id="help"></p><div class="row"><label>包含场号<input id="search" placeholder="例如 5 13"></label><label>排序<select id="sort"><option value="paid">模拟返奖</option><option value="goal">赛前达标概率</option><option value="hit">赛前中奖概率</option><option value="ev">理论净回报率</option></select></label></div>
+<div id="count"></div><p class="note">每行是一张完整票。<strong>所有照截图方向的命中票都包括 013 布莱克本 0:2 伯明翰。</strong> 同场反复出现，不能将各行概率相加。返奖含本金。</p>
+<div class="scroll"><table><thead><tr><th>场号与方向</th><th>模拟返奖</th><th>中奖概率</th><th>落空风险</th><th>达标概率</th><th>理论净回报率</th></tr></thead><tbody id="list"></tbody></table></div>
+<div class="row" id="pager"><button id="prev">上一页</button><label>第<input id="page" type="number" min="1" value="1">页</label><span id="pages"></span><button id="next">下一页</button></div>
+</section>
+<section><h2>逐场核对</h2><p>胜平负和让球胜平负均按主队视角，列出当时概率和赔率。样本是对应玩法的历史有效样本，横线表示该时点缺失。</p>
+<div class="scroll"><table><thead><tr><th>场号与主客队</th><th>结果</th><th>让球</th><th>普通胜 / 平 / 负</th><th>普通赔率</th><th>让胜 / 平 / 负</th><th>让球赔率</th><th>样本 普通 / 让球</th></tr></thead><tbody id="games"></tbody></table></div></section>
+<footer>数据来自中国竞彩网 2026-12-26 两次赛前留档，12-27 体彩与 BBC 双源核分。按场间独立估算，组合无独立历史有效样本。按每注 2 元先四舍五入至分再乘二，仅为模拟，未扣税。仅含每场一种玩法的固定票型，未覆盖其他串法。每张票达标概率是 8 注中返奖达到门槛的互斥结果概率之和。此页离线运行，不接受新比赛或投注。</footer></main>
+<script>
+const batches=[[{"num":"001","teams":"西悉尼 / 纽喷气机","line":-1,"ft":"4:2","fid":365,"version":"fusion-5y-v1","HAD":{"win":0,"p":[0.5867,0.1973,0.216],"odds":[1.52,4.35,3.97],"n":2172.4},"HHAD":{"win":0,"p":[0.3662,0.2138,0.42],"odds":[2.5,3.75,2.12],"n":null}},{"num":"002","teams":"维拉 / 利兹联","line":-1,"ft":"2:0","fid":366,"version":"fusion-5y-v1","HAD":{"win":0,"p":[0.4614,0.2687,0.2699],"odds":[1.95,3.2,3.18],"n":3162.9},"HHAD":{"win":0,"p":[0.2192,0.2282,0.5526],"odds":[4.2,3.48,1.63],"n":null}},{"num":"003","teams":"谢菲联 / 米堡","line":1,"ft":"1:0","fid":367,"version":"fusion-5y-v1","HAD":{"win":0,"p":[0.2799,0.2631,0.457],"odds":[3.08,3.28,1.96],"n":1989.7},"HHAD":{"win":0,"p":[0.558,0.2192,0.2228],"odds":[1.63,3.72,3.9],"n":null}},{"num":"004","teams":"博尔顿 / 伯恩利","line":-1,"ft":"2:1","fid":368,"version":"fusion-5y-v1","HAD":{"win":0,"p":[0.3987,0.2554,0.3459],"odds":[2.3,3.35,2.46],"n":2437.7},"HHAD":{"win":1,"p":[0.1857,0.1907,0.6237],"odds":[4.75,4.18,1.45],"n":null}},{"num":"005","teams":"埃弗顿 / 桑德兰","line":-1,"ft":"0:2","fid":369,"version":"fusion-5y-v1","HAD":{"win":2,"p":[0.5468,0.2626,0.1905],"odds":[1.64,3.25,4.5],"n":2735.5},"HHAD":{"win":2,"p":[0.2813,0.2584,0.4603],"odds":[3.3,3.1,1.95],"n":null}},{"num":"006","teams":"热刺 / 伯恩茅斯","line":-1,"ft":"1:0","fid":370,"version":"fusion-5y-v1","HAD":{"win":0,"p":[0.4266,0.2734,0.3],"odds":[2.08,3.15,2.93],"n":2796.1},"HHAD":{"win":1,"p":[0.2041,0.2113,0.5846],"odds":[4.25,3.8,1.56],"n":null}},{"num":"007","teams":"伊普斯 / 布伦特","line":1,"ft":"0:0","fid":371,"version":"fusion-5y-v1","HAD":{"win":1,"p":[0.1749,0.2118,0.6133],"odds":[4.65,3.95,1.49],"n":1189.0},"HHAD":{"win":0,"p":[0.399,0.2361,0.3648],"odds":[2.2,3.4,2.56],"n":null}},{"num":"008","teams":"普雷斯顿 / 德比郡","line":-1,"ft":"1:1","fid":372,"version":"fusion-5y-v1","HAD":{"win":1,"p":[0.3684,0.2812,0.3504],"odds":[2.34,3.05,2.6],"n":2659.2},"HHAD":{"win":2,"p":[0.1595,0.1992,0.6413],"odds":[5.2,3.95,1.44],"n":null}},{"num":"009","teams":"斯托克城 / 雷克斯","line":-1,"ft":"1:2","fid":373,"version":"fusion-5y-v1","HAD":{"win":2,"p":[0.4546,0.2994,0.246],"odds":[1.98,2.87,3.5],"n":2451.3},"HHAD":{"win":2,"p":[0.2014,0.2384,0.5602],"odds":[4.35,3.42,1.62],"n":null}},{"num":"010","teams":"西汉姆联 / 诺维奇","line":-1,"ft":"1:1","fid":374,"version":"fusion-5y-v1","HAD":{"win":1,"p":[0.5684,0.2363,0.1953],"odds":[1.62,3.55,4.15],"n":2800.5},"HHAD":{"win":2,"p":[0.3247,0.2302,0.4451],"odds":[2.82,3.57,1.98],"n":null}},{"num":"011","teams":"伍尔弗 / 斯旺西","line":-1,"ft":"2:2","fid":375,"version":"fusion-5y-v1","HAD":{"win":1,"p":[0.6467,0.2078,0.1455],"odds":[1.4,4.05,5.6],"n":2300.1},"HHAD":{"win":2,"p":[0.4009,0.2393,0.3597],"odds":[2.3,3.43,2.42],"n":null}},{"num":"012","teams":"加的夫城 / 米尔沃尔","line":-1,"ft":"0:1","fid":376,"version":"fusion-5y-v1","HAD":{"win":2,"p":[0.4634,0.24,0.2966],"odds":[1.9,3.65,2.95],"n":2567.9},"HHAD":{"win":2,"p":[0.2536,0.2022,0.5442],"odds":[3.45,4.0,1.67],"n":null}},{"num":"013","teams":"布莱克本 / 伯明翰","line":1,"ft":"0:2","fid":377,"version":"fusion-5y-v1","HAD":{"win":2,"p":[0.2844,0.2653,0.4503],"odds":[3.2,3.27,1.92],"n":1956.6},"HHAD":{"win":2,"p":[0.5526,0.2179,0.2295],"odds":[1.66,3.7,3.75],"n":null}},{"num":"014","teams":"林肯城 / 西布罗姆","line":1,"ft":"0:0","fid":378,"version":"fusion-5y-v1","HAD":{"win":1,"p":[0.2583,0.2937,0.4479],"odds":[3.55,2.95,1.93],"n":1623.7},"HHAD":{"win":0,"p":[0.5541,0.2326,0.2132],"odds":[1.66,3.48,4.0],"n":null}},{"num":"015","teams":"查尔顿 / 南安普敦","line":1,"ft":"2:1","fid":379,"version":"fusion-5y-v1","HAD":{"win":0,"p":[0.2233,0.2427,0.5339],"odds":[3.7,3.56,1.7],"n":1545.6},"HHAD":{"win":0,"p":[0.4794,0.2283,0.2922],"odds":[1.86,3.62,3.08],"n":null}},{"num":"016","teams":"赫尔城 / 利物浦","line":1,"ft":"1:1","fid":380,"version":"fusion-5y-v1","HAD":{"win":1,"p":[0.1525,0.1967,0.6508],"odds":[5.65,4.3,1.37],"n":894.3},"HHAD":{"win":0,"p":[0.3495,0.2344,0.4161],"odds":[2.54,3.55,2.16],"n":null}},{"num":"017","teams":"纽卡斯尔 / 曼城","line":1,"ft":"1:2","fid":381,"version":"fusion-5y-v1","HAD":{"win":2,"p":[0.2313,0.2264,0.5422],"odds":[3.8,3.8,1.63],"n":1342.0},"HHAD":{"win":1,"p":[0.4658,0.2241,0.3101],"odds":[1.92,3.6,2.93],"n":null}}],[{"num":"001","teams":"西悉尼 / 纽喷气机","line":-1,"ft":"4:2","fid":547,"version":"v4.0.0","HAD":{"win":0,"p":[0.603,0.1929,0.2041],"odds":[1.52,4.35,3.97],"n":2172.4},"HHAD":{"win":0,"p":[0.3424,0.2349,0.4228],"odds":[2.55,3.7,2.1],"n":2171.4232407959644}},{"num":"002","teams":"维拉 / 利兹联","line":-1,"ft":"2:0","fid":548,"version":"v4.0.0","HAD":{"win":0,"p":[0.4815,0.2734,0.2451],"odds":[1.95,3.1,3.3],"n":3114.3},"HHAD":{"win":0,"p":[0.2049,0.2531,0.542],"odds":[4.3,3.36,1.64],"n":3099.718427940139}},{"num":"003","teams":"谢菲联 / 米堡","line":1,"ft":"1:0","fid":549,"version":"v4.0.0","HAD":{"win":0,"p":[0.2794,0.267,0.4536],"odds":[3.3,3.28,1.88],"n":1917.2},"HHAD":{"win":0,"p":[0.5328,0.2431,0.2241],"odds":[1.69,3.47,3.85],"n":1885.6780946965716}},{"num":"004","teams":"博尔顿 / 伯恩利","line":-1,"ft":"2:1","fid":550,"version":"v4.0.0","HAD":{"win":0,"p":[0.409,0.2589,0.3321],"odds":[2.25,3.3,2.55],"n":2608.4},"HHAD":{"win":1,"p":[0.1862,0.2114,0.6024],"odds":[4.6,4.06,1.48],"n":2190.6649158138334}},{"num":"005","teams":"埃弗顿 / 桑德兰","line":-1,"ft":"0:2","fid":551,"version":"v4.0.0","HAD":{"win":2,"p":[0.5661,0.2564,0.1775],"odds":[1.64,3.25,4.5],"n":2735.5},"HHAD":{"win":2,"p":[0.2604,0.2765,0.4631],"odds":[3.42,3.1,1.91],"n":2735.340327614467}},{"num":"006","teams":"热刺 / 伯恩茅斯","line":-1,"ft":"1:0","fid":552,"version":"v4.0.0","HAD":{"win":0,"p":[0.4288,0.2797,0.2915],"odds":[2.08,3.07,3.0],"n":2833.0},"HHAD":{"win":1,"p":[0.1976,0.2319,0.5705],"odds":[4.38,3.7,1.56],"n":2767.8634043432157}},{"num":"007","teams":"伊普斯 / 布伦特","line":1,"ft":"0:0","fid":553,"version":"v4.0.0","HAD":{"win":1,"p":[0.1795,0.2066,0.6139],"odds":[4.82,4.12,1.45],"n":1077.3},"HHAD":{"win":0,"p":[0.3912,0.2599,0.3489],"odds":[2.26,3.35,2.51],"n":1074.12901917696}},{"num":"008","teams":"普雷斯顿 / 德比郡","line":-1,"ft":"1:1","fid":554,"version":"v4.0.0","HAD":{"win":1,"p":[0.3845,0.2921,0.3234],"odds":[2.37,2.9,2.68],"n":2482.6},"HHAD":{"win":2,"p":[0.1612,0.2171,0.6217],"odds":[5.34,3.95,1.43],"n":2069.444028302566}},{"num":"009","teams":"斯托克城 / 雷克斯","line":-1,"ft":"1:2","fid":555,"version":"v4.0.0","HAD":{"win":2,"p":[0.4847,0.2934,0.2219],"odds":[1.89,2.9,3.76],"n":2393.5},"HHAD":{"win":2,"p":[0.2053,0.2656,0.5292],"odds":[4.2,3.28,1.68],"n":2391.162361983214}},{"num":"010","teams":"西汉姆联 / 诺维奇","line":-1,"ft":"1:1","fid":556,"version":"v4.0.0","HAD":{"win":1,"p":[0.5799,0.2328,0.1873],"odds":[1.62,3.55,4.15],"n":2800.5},"HHAD":{"win":2,"p":[0.3056,0.2464,0.448],"odds":[2.82,3.57,1.98],"n":2800.122762288608}},{"num":"011","teams":"伍尔弗 / 斯旺西","line":-1,"ft":"2:2","fid":557,"version":"v4.0.0","HAD":{"win":1,"p":[0.6554,0.2043,0.1403],"odds":[1.4,4.05,5.6],"n":2300.1},"HHAD":{"win":2,"p":[0.3835,0.2533,0.3632],"odds":[2.3,3.43,2.42],"n":2286.5396853227744}},{"num":"012","teams":"加的夫城 / 米尔沃尔","line":-1,"ft":"0:1","fid":558,"version":"v4.0.0","HAD":{"win":2,"p":[0.5089,0.2247,0.2663],"odds":[1.73,3.9,3.28],"n":2324.4},"HHAD":{"win":2,"p":[0.267,0.2371,0.4959],"odds":[3.25,3.62,1.8],"n":2322.5580759812856}},{"num":"013","teams":"布莱克本 / 伯明翰","line":1,"ft":"0:2","fid":559,"version":"v4.0.0","HAD":{"win":2,"p":[0.252,0.2582,0.4897],"odds":[3.25,3.27,1.9],"n":1938.1},"HHAD":{"win":2,"p":[0.5311,0.2367,0.2322],"odds":[1.68,3.6,3.75],"n":1898.8338638268187}},{"num":"014","teams":"林肯城 / 西布罗姆","line":1,"ft":"0:0","fid":560,"version":"v4.0.0","HAD":{"win":1,"p":[0.2591,0.2935,0.4474],"odds":[3.65,2.97,1.89],"n":1591.5},"HHAD":{"win":0,"p":[0.5345,0.244,0.2215],"odds":[1.69,3.48,3.84],"n":1574.3305144743315}},{"num":"015","teams":"查尔顿 / 南安普敦","line":1,"ft":"2:1","fid":561,"version":"v4.0.0","HAD":{"win":0,"p":[0.2275,0.2442,0.5283],"odds":[3.7,3.56,1.7],"n":1545.6},"HHAD":{"win":0,"p":[0.484,0.2374,0.2787],"odds":[1.86,3.62,3.08],"n":1541.6734927670143}},{"num":"016","teams":"赫尔城 / 利物浦","line":1,"ft":"1:1","fid":562,"version":"v4.0.0","HAD":{"win":1,"p":[0.1473,0.1931,0.6597],"odds":[5.65,4.3,1.37],"n":894.3},"HHAD":{"win":0,"p":[0.3488,0.2494,0.4018],"odds":[2.54,3.55,2.16],"n":881.8780484107278}},{"num":"017","teams":"纽卡斯尔 / 曼城","line":1,"ft":"1:2","fid":563,"version":"v4.0.0","HAD":{"win":2,"p":[0.228,0.2254,0.5466],"odds":[3.8,3.8,1.63],"n":1342.0},"HHAD":{"win":1,"p":[0.4676,0.238,0.2944],"odds":[1.92,3.6,2.93],"n":1339.9813073934338}}]];
+const $=id=>document.getElementById(id), pct=x=>(x*100).toFixed(4)+'%', names=['胜','平','负'];
+const show=n=>n.toLocaleString('zh-CN'), money=n=>n.toFixed(2);
+function combinations(xs,k){
+ if(!k)return [[]];
+ return xs.flatMap((x,i)=>combinations(xs.slice(i+1),k-1).map(a=>[x,...a]));
+}
+function oddsPay(os){return Math.floor(os.reduce((a,b)=>a*b,200)+.5+1e-8)*2/100}
+function calc(g,ids,opts){
+ const ms=ids.map((x,k)=>g[x][k<2?'HHAD':'HAD']);
+ let paths=[[1,[]]];
+ opts.forEach((list,k)=>{const m=ms[k];paths=paths.flatMap(([p,od])=>list.map(x=>[p*m.p[x],[...od,m.odds[x]]]))});
+ const paid=oddsPay(ms.map(m=>m.odds[m.win]));
+ let hit=0,ev=-1,targets=[0,0,0,0];
+ for(const [p,o] of paths){
+  const amt=oddsPay(o);hit+=p;ev+=amt*p/32;
+  [0,1000,1945.84,10000].forEach((c,i)=>{if(amt>=c)targets[i]+=p});
+ }
+ const title=ids.map((x,k)=>g[x].num+(k<2?'让':'')+opts[k].map(v=>names[v]).join('')).join(' · ');
+ return {ids,paid,hit,targets,ev,title};
+}
+function fixed(g){
+ const all=g.map((_,i)=>i), get=(l)=>all.filter(i=>g[i].line===l&&g[i].HHAD.win===2);
+ const rows=[];
+ for(const i of get(-1))for(const j of get(1)){
+  const rest=all.filter(t=>t!==i&&t!==j);
+  for(const h of rest.filter(t=>g[t].HAD.win===0))for(const a of rest.filter(t=>g[t].HAD.win===2))
+   for(const ds of combinations(rest.filter(t=>t!==a&&g[t].HAD.win!==0),3))
+    rows.push(calc(g,[i,j,h,a,...ds],[[2],[2],[0],[2],[1,2],[1,2],[1,2]]));
+ }
+ return rows;
+}
+function flexible(g,ids){
+ const rows=[];
+ for(const ds of combinations([2,3,4,5,6],3))for(let b=0;b<8;b++){
+  const opts=ids.map((x,k)=>{
+   const w=g[x][k<2?'HHAD':'HAD'].win, j=ds.indexOf(k);
+   return j<0?[w]:[w,[0,1,2].filter(y=>y!==w)[(b>>j)&1]].sort();
+  });
+  rows.push(calc(g,ids,opts));
+ }
+ return rows;
+}
+let rows=[],filtered=[],page=1;
+const parse=s=>s.trim()?s.trim().split(/[ ,，、]+/).map(x=>Number(x)-1):[];
+function rebuild(){
+ const g=batches[+$('time').value],custom=+$('mode').value,ids=parse($('seven').value);
+ $('custom').hidden=!custom;
+ $('help').textContent=custom?'每组 10 种双选位置，每种有 8 种能覆盖实际结果的选法。':'按顺序为主让一球让负、主受让一球让负、主胜、客胜、三场平负。共 4,204,200 张可能票。';
+ rows=custom?(ids.length===7&&new Set(ids).size===7&&ids.every(i=>g[i])?flexible(g,ids):[]):fixed(g);
+ $('games').innerHTML=g.map(m=>'<tr>'+[m.num+' '+m.teams,m.ft,m.line,m.HAD.p.map(pct).join(' / '),m.HAD.odds.join(' / '),m.HHAD.p.map(pct).join(' / '),m.HHAD.odds.join(' / '),[m.HAD,m.HHAD].map(a=>a.n?Math.round(a.n):'—').join(' / ')].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+ update();
+}
+function update(){
+ const key=$('sort').value,idx=+$('cut').value,threshold=[0,1000,1945.84,10000][idx],wanted=parse($('search').value);
+ filtered=rows.filter(r=>r.paid>=threshold&&wanted.every(i=>r.ids.includes(i)));
+ filtered.forEach(r=>r.goal=r.targets[idx]);filtered.sort((a,b)=>b[key]-a[key]);
+ const med=filtered.map(r=>r.goal).sort((a,b)=>a-b),n=med.length;
+ $('summary').innerHTML=[['当前范围命中票',show(rows.length)],['符合筛选',show(n)],['达标概率中位数',n?pct((med[(n-1)>>1]+med[n>>1])/2):'—'],['筛选后最高返奖',n?'¥'+money(Math.max(...filtered.map(r=>r.paid))):'—']].map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('');
+ $('count').textContent=rows.length?'符合筛选的历史票共 '+show(n)+' 张':'请输入 7 个不同的 1 至 17 的整数';
+ render(1);
+}
+function render(p){
+ const last=Math.max(1,Math.ceil(filtered.length/25));page=Math.max(1,Math.min(last,Math.floor(p)||1));
+ $('list').innerHTML=filtered.slice((page-1)*25,page*25).map(r=>'<tr>'+[r.title,money(r.paid),pct(r.hit),pct(1-r.hit),pct(r.goal),pct(r.ev)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+ $('prev').disabled=page===1;$('next').disabled=page===last;$('page').value=page;$('pages').textContent='共 '+last+' 页';
+}
+$('prev').onclick=()=>render(page-1);$('next').onclick=()=>render(page+1);$('page').onchange=()=>render(+$('page').value);
+$('mode').onchange=$('time').onchange=$('use').onclick=rebuild;
+$('sort').onchange=$('cut').onchange=$('search').oninput=update;
+rebuild();
+</script></html>
