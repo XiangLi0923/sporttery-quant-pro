@@ -72,6 +72,13 @@
     "review_command": "python -B -m research.night_review",
     "scheduled_local_times": ["2026-12-27T01:10:00+08:00", "2026-12-27T03:40:00+08:00", "2026-12-27T06:40:00+08:00"]
   },
+  "sunday_simulation_20261227": {
+    "feed_at": "2026-12-27T11:30:56+08:00",
+    "version": "v4.1.0",
+    "forecast_ids": [816, 817, 818, 819, 820, 821],
+    "record": "reports/周日模拟组合-2026-12-27-1130.md",
+    "scope": "零投入。自动二串一、按本版单项概率另组三串一、自动高倍三串一对照。与两轮实验分开验算。"
+  },
   "round2_research": {
     "status": "OFFLINE_PENDING_PEER_REVIEW",
     "commit": "0e2703c",

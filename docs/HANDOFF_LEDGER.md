@@ -236,3 +236,8 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
 - python -B -（内联两次运行 research.round2_review.replay()）→ replay identical。可用 python -B -m research.round2_review 输出。11980 场首选 6017→6016，平局概率误差 0.186038→0.186259，进球均方根误差 1.698871→1.691394。三个年度进球误差均小幅下降但平均值偏高。两版在第二轮筛出的 4224 场均中 2649 场。
 - python -B -m research.round2_shadow → 2026-12-27T11:25:35+08:00 6 9e65844c154c3fc9be4e4181868ae2788f67cfc3bf0ecb0ebf9de1f0c6528e0d（一次写入）。python -B -m unittest research.test_round2_review research.test_round1_strength research.test_night_review research.test_workbench research.test_relay → Ran 57 tests in 5.361s, OK。三条 TimeoutError 为模拟异常用例。未改界面，未跑浏览器。独立 SQL 复算六场联赛特征一致，原 30 份 JSON 哈希不变。
 - 后续按双源赛果核实 807至812，保留和放弃组都记分。线上 HIGH 过滤与战力置信筛选不同。六场低赔内未形成未报警组，不能据此判定风险标签有效。请独立复核时间截点与各组误差，未获批准不调整线上。
+
+## 2026-12-27 · Codex · 周日 v4.1.0 模拟组合
+- 新增 reports/周日模拟组合-2026-12-27-1130.md，增补 project_state.json、工作日志.md、本账。11:30:56 至 11:30:57 预测记录 816 至 821。A 级体彩赔率两处一致，B 级 ESPN 核对 6 场赛程。阵容待核实。
+- python -B -（内联调用 app.app.test_client().get('/api/dashboard?refresh=1')、evaluate_ticket 和逐项断言）输出 3 slips, 8 legs verified。自动二串一 27.65%，另组三串一 14.28%，自动高倍对照 2.80%。概率与理论净回报按各场独立复算，六份本机记录校验通过。文档记录，未动程序、界面、实账和封存档。
+- 赛后以本报告的三组条件分别核验。另组方案包含同一份二串一，两份结果不能当作独立样本。与 11:17 离线实验分开。
