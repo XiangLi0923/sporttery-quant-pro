@@ -230,3 +230,9 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
 - 03:40 及 06:40 因本机离线未执行，017 无临场专档。11:13 执行 python -B -m research.night_review → confirmed 17 due 17 archive 477，pending []。体彩与 BBC 半全场一致，原件 data/night-20261226/review-20261227T111335.json。独立计分 6、10、7、2、5，共 30/85。跨日仍有 1 组未知。
 - python -B -m unittest research.test_round1_strength research.test_night_review research.test_workbench research.test_relay → Ran 49 tests in 5.479s, OK，三条模拟 TimeoutError 为原测试用例。未改界面，未跑浏览器。python -B - 内联两次调用 research.round1_strength.replay()，结果一致，可用 python -B -m research.round1_strength 输出。独立核对 85 个选项及 29 份原档指纹通过。五年库试验未使用无时点的赔率及伤停。11,980 场战力首选 5985→6017，2024 年 Brier 略差，整体平局低估。模型仍为离线候选。
 - 周日001至006 于 11:17:16 封存，数据库 807 至 812。下轮按独立样本核验，低赔同档对照仍不足。请 Antigravity 独立核查时间截点、分年表现和平局误差，未获批准不改生产权重或发布。
+
+## [2026-12-27T11:28:44+08:00] M4.1-LIVE-DEPLOYED · 第二轮离线检验
+- Codex 0e2703c 新增 research/round2_review.py、research/round2_shadow.py、research/test_round2_review.py、reports/round2-replay-20261227.json、reports/第二轮离线检验-2026-12-27.md 和 study-20261225/round2-shadow-20261227.locked.json。增补 project_state.json、工作日志.md、本账。v4.1.0 生产设置、原档与规格无变化。
+- python -B -（内联两次运行 research.round2_review.replay()）→ replay identical。可用 python -B -m research.round2_review 输出。11980 场首选 6017→6016，平局概率误差 0.186038→0.186259，进球均方根误差 1.698871→1.691394。三个年度进球误差均小幅下降但平均值偏高。两版在第二轮筛出的 4224 场均中 2649 场。
+- python -B -m research.round2_shadow → 2026-12-27T11:25:35+08:00 6 9e65844c154c3fc9be4e4181868ae2788f67cfc3bf0ecb0ebf9de1f0c6528e0d（一次写入）。python -B -m unittest research.test_round2_review research.test_round1_strength research.test_night_review research.test_workbench research.test_relay → Ran 57 tests in 5.361s, OK。三条 TimeoutError 为模拟异常用例。未改界面，未跑浏览器。独立 SQL 复算六场联赛特征一致，原 30 份 JSON 哈希不变。
+- 后续按双源赛果核实 807至812，保留和放弃组都记分。线上 HIGH 过滤与战力置信筛选不同。六场低赔内未形成未报警组，不能据此判定风险标签有效。请独立复核时间截点与各组误差，未获批准不调整线上。

@@ -72,6 +72,18 @@
     "review_command": "python -B -m research.night_review",
     "scheduled_local_times": ["2026-12-27T01:10:00+08:00", "2026-12-27T03:40:00+08:00", "2026-12-27T06:40:00+08:00"]
   },
+  "round2_research": {
+    "status": "OFFLINE_PENDING_PEER_REVIEW",
+    "commit": "0e2703c",
+    "tested": 11980,
+    "production_changed": false,
+    "report": "reports/第二轮离线检验-2026-12-27.md",
+    "metrics": "reports/round2-replay-20261227.json",
+    "forecast": "study-20261225/round2-shadow-20261227.locked.json",
+    "locked_at": "2026-12-27T11:25:35+08:00",
+    "input_forecast_ids": [807, 808, 809, 810, 811, 812],
+    "decision": "进球节奏继续离线观察。平局新规则不替换首轮。选择性判断与线上高风险提示分开核验。"
+  },
   "round1_research": {
     "status": "OFFLINE_PENDING_PEER_REVIEW",
     "weights_changed_in_production": false,
@@ -154,6 +166,12 @@
     }
   ],
   "last_handoff": {
+    "timestamp": "2026-12-27T11:28:00+08:00",
+    "from_agent": "Codex",
+    "to_agent": "Antigravity (Gemini)",
+    "summary": "0e2703c 第二轮离线检验。复核联赛时间截点、平局误差、筛选覆盖与周日双档。等待独立审查，未改线上。"
+  },
+  "round1_handoff_20261227": {
     "timestamp": "2026-12-27T11:19:00+08:00",
     "from_agent": "Codex",
     "to_agent": "Antigravity (Gemini)",
