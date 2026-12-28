@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from itertools import combinations, product
 from typing import Any, Dict, List, Optional, Tuple
 
-from .database import list_tickets, update_ticket_settlement
+from .database import list_tickets, update_ticket_partial_legs, update_ticket_settlement
 from .optimizer import PASS_TYPE_MAP
 from .quant_engine import QuantEngine
 from .sporttery_client import ALL_CRS_KEYS, HAFU_KEYS, TTG_KEYS, SportteryClient
@@ -104,6 +104,43 @@ def settle_pending_tickets(client: SportteryClient) -> Dict[str, Any]:
             updated_legs.append(lg_copy)
 
         if not all_finished:
+            # Check if EVERY atomic sub-ticket already contains a confirmed lost leg (mathematically dead parlay)
+            by_match_partial: Dict[int, List[Dict[str, Any]]] = {}
+            for lg in updated_legs:
+                by_match_partial.setdefault(int(lg["match_id"]), []).append(lg)
+            p_groups = list(by_match_partial.values())
+            n_p = len(p_groups)
+            any_alive = False
+            has_valid_pt = False
+            for pt in tk["pass_types"]:
+                if pt not in PASS_TYPE_MAP:
+                    continue
+                m_req = int(pt.split("x")[0])
+                if m_req > n_p:
+                    continue
+                has_valid_pt = True
+                for m_subset in combinations(range(n_p), m_req):
+                    for k in PASS_TYPE_MAP[pt]:
+                        for sub_idx in combinations(m_subset, k):
+                            groups_k = [p_groups[idx] for idx in sub_idx]
+                            for prod_tuple in product(*groups_k):
+                                if all(x.get("won") is not False for x in prod_tuple):
+                                    any_alive = True
+                                    break
+                            if any_alive:
+                                break
+                        if any_alive:
+                            break
+                    if any_alive:
+                        break
+                if any_alive:
+                    break
+            if has_valid_pt and not any_alive:
+                profit = round(-float(tk["stake"]), 2)
+                update_ticket_settlement(tk["id"], "LOST", 0.0, profit, updated_legs)
+                settled_count += 1
+            elif updated_legs != legs:
+                update_ticket_partial_legs(tk["id"], updated_legs)
             continue
 
         # Re-expand exact atomic tickets to calculate official settled payout

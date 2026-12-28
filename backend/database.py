@@ -349,6 +349,39 @@ def update_ticket_settlement(
         )
 
 
+def find_recent_duplicate_ticket(
+    pass_types: List[str], multiple: int, legs: List[Dict[str, Any]], within_seconds: int = 15
+) -> Optional[int]:
+    sig = sorted((int(x["match_id"]), str(x["pool"]), str(x["code"])) for x in legs)
+    pt_sig = sorted(str(x) for x in pass_types)
+    now_dt = datetime.now()
+    with get_conn() as conn:
+        rows = conn.execute("SELECT id, created_at, pass_types, multiple, legs_json FROM sim_tickets ORDER BY id DESC LIMIT 10").fetchall()
+        for r in rows:
+            try:
+                age = (now_dt - datetime.fromisoformat(r["created_at"])).total_seconds()
+            except Exception:
+                continue
+            if age < 0 or age > within_seconds:
+                continue
+            if int(r["multiple"]) != int(multiple):
+                continue
+            if sorted(str(x) for x in json.loads(r["pass_types"])) != pt_sig:
+                continue
+            r_sig = sorted((int(x["match_id"]), str(x["pool"]), str(x["code"])) for x in json.loads(r["legs_json"]))
+            if r_sig == sig:
+                return int(r["id"])
+    return None
+
+
+def update_ticket_partial_legs(ticket_id: int, legs: List[Dict[str, Any]]) -> None:
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE sim_tickets SET legs_json=? WHERE id=?",
+            (json.dumps(legs, ensure_ascii=False), ticket_id),
+        )
+
+
 def delete_ticket(ticket_id: int) -> None:
     with get_conn() as conn:
         conn.execute("DELETE FROM sim_tickets WHERE id = ?", (ticket_id,))

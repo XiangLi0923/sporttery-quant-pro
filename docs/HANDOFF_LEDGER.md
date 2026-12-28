@@ -286,3 +286,16 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
   - 随即调用 `backend.relay.publish()` 完成端到端签名热同步：`{'ok': True, 'at': '2026-12-28T16:47:53+08:00', 'count': 4, 'history': 20534, 'usable': 3, 'fused': 3, 'excluded': 1}`。
   - 线上 `https://sporttery-quant-pro.onrender.com/healthz?detail=1` 实测返回 `200`：`ok: true`、`total_matches: 21671`、`completed_with_had: 20534`、`leagues: 77`、`enriched_matches: 28`、`latest_feed: "2026-12-28T16:47:53+08:00"`。
 - **交接说明**：本条部署回执仅在本地提交存证，不再二次 `git push` 以免触发 Render Free 无盘容器无谓重建清空刚灌入的 `20,534` 场内存/SQLite 热库。下一棒：负责人可在手机/桌面线上抽检新版球场深色界面；待明晨周一001/002 完赛后对账并进入下一轮算法规格立项。
+
+## [2026-12-29T00:42:00+08:00] M4.2-UNIFIED-VERDICT · `v4.2.0` 消灭左右互搏、找回深盘波尔图与账本防连点止损改造
+- **触发背景（负责人实战痛点纠偏）**：负责人核查模拟账本亏损（周末低赔串关全黑 `-30` 元 + 跨日已死 `2串1` 挂起 + 保存连击重复 3 单），指出三大致命问题：① `周一004 波尔图 vs 葡国民` 在售却在系统里消失；② 连续多个版本“本日推荐”与“高危避雷”同时指向同一场比赛（如 `利物浦@1.33`、`阿森纳@1.26`、`周一002 布拉加@1.44`），买与不买自相矛盾；③ 避雷针场场喊防冷，沦为最低赔复读+废话免责器。负责人明确批示立即动刀改造。
+- **冻结契约与核心改动**：新增 `docs/SPEC_V4_2_UNIFIED_VERDICT.md`、`backend/verdict.py`、`research/test_v42_verdict.py`，升级版本号至 `v4.2.0`（`daily-4.2.0`）：
+  1. **找回单开让球深盘赛事**（`research/protocol.py`、`backend/observatory.py`、`backend/fusion.py`、`static/research.js`）：解除 `hadList` 硬门槛为 `hadList or hhadList`，新增 `HHAD-only` 五年战力+主力伤停融合分支。实测 `周一004 波尔图 vs 葡国民 (-2)` 完整恢复（`problems=[]`，输出 `-2` 让球、总进球、比分、半全场与隐含胜平负）。
+  2. **避雷针去虚胖**（`backend/trap_radar.py`）：废除「一球盘让平 ≥24.5% 白送 22 分」的常驻噪音项；五年同赔偏差改为 `>=3.5% (+20 MEDIUM)` / `>=5.5% (+30)` 阶梯显著性，`HIGH (>=42)` 必须至少叠加两项真实硬伤。
+  3. **唯一裁决立场与同场一致性**（`backend/verdict.py`、`backend/decision.py`、`backend/daily.py`、`static/daily.js`）：`decision.choose` 对 `HIGH/MEDIUM` 暗雷及 `<1.50` 负边际蚊子肉**一票否决**，同时允许 `1.58~2.45` 具备 `>=+1.8%` 正边际且获五年战力/同赔印证的中赔场次入选；实时模式强制 `HAD` 与 `±1 HHAD` 等价事件概率守恒（`P(主胜) == P((-1)让胜)+P((-1)让平)`）；串关生成器禁止同场反买正路并按入选次数跨单去重。实测今晚 `周一002 布拉加 @1.44` 定性为 `SKIP_OVERHEATED [虚高不买]`，`01 本日推荐` 诚实置空，不再左右互搏。
+  4. **模拟账本防连点、删除与提前判死**（`app.py`、`backend/database.py`、`backend/backtester.py`、`static/app.js`）：前端保存锁死 + 服务端 15 秒相同方案拦截；新增 `DELETE /api/tickets/<id>` 删除按钮；`settle_pending_tickets` 对所有子注均已含确认未命中关次的串关立即提前结算为 `LOST`。
+- **实测结果**：
+  - `python -B -m unittest research.test_v42_verdict research.test_sunday_review research.test_form_evidence research.test_reverse_seven research.test_round2_review research.test_round1_strength research.test_night_review research.test_workbench research.test_relay` → **`Ran 83 tests in 10.720s, OK`**（`daily-v1-calls.json` 历史封存回放 100% 兼容，31 份封存 JSON 原始拼接 SHA-256 `d58c7c6fd7e2523e244b20c4b3c60af37f1bc464f1746548eafbcfba7d1fb280` 未变）。
+  - `python -B -m research.ui_ledger` → **`ledger UI: 6 entries, balance 92.83, reimport +0, simulation empty`**。
+  - Playwright Edge 无头浏览器实测实时 4 场（含 `2043707 波尔图` 详情页跳转）：**`1366×900` 与 `390×844` 全部 7 视图 0 横溢、0 `undefined/NaN`、`errors=[]`**。
+- **下一棒建议**：请 Codex 对 `v4.2.0` 的 `HHAD-only` 融合分支与新 `verdict` 状态机做交叉代码复核，并在五年历史库上离线评估 `value_edge` 中赔正边际策略的长期 ROI 校准。

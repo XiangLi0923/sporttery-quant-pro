@@ -88,12 +88,13 @@ function fixtures(){
  if(!selected){$("detail").textContent="暂无符合条件的赛前数据，不作判断。";return}
  const m=state.matchesMap[selected],r=m.review,t=state.dashboard.meta,f=m.fusion;
  const {market,original,fusion:fusProb,same_odds:soProb,strength_5y:stProb}=r.probabilities;
- const dist=(p,title,hi=false)=>`<div class="prob${hi?" prob-hi":""}"><div>${title}</div><div class="segments">${p.map((n,i)=>`<span style="width:${n*100}%" title="${pct(n)}"></span>`).join("")}</div><div class="legend">${p.map((n,i)=>["主胜","平","客胜"][i]+" "+pct(n)).join("　")}</div></div>`;
- const more=(key,labels)=>table(["结果",...labels],[...(fusProb?.[key]?[["v4.0 融合",...fusProb[key].map(v=>pct(v))]]:[]),["原模型",...original[key].map(v=>pct(v))],...(market[key]?[["市场",...market[key].map(v=>pct(v))]]:[])]);
+ const dist=(p,title,hi=false,lbls=["主胜","平","客胜"])=>Array.isArray(p)&&p.length===3?`<div class="prob${hi?" prob-hi":""}"><div>${title}</div><div class="segments">${p.map((n,i)=>`<span style="width:${n*100}%" title="${pct(n)}"></span>`).join("")}</div><div class="legend">${p.map((n,i)=>lbls[i]+" "+pct(n)).join("　")}</div></div>`:"";
+ const more=(key,labels)=>table(["结果",...labels],[...(fusProb?.[key]?[["v4.2 融合",...fusProb[key].map(v=>pct(v))]]:[]),...(original[key]?[["原模型",...original[key].map(v=>pct(v))]]:[]),...(market[key]?[["市场",...market[key].map(v=>pct(v))]]:[])]);
  let fusionHtml="";
  if(f){
   const ew=f.weights_effective, so=f.same_odds_detail, st=f.strength_detail;
-  const topIdx=(fusProb?.HAD||original.HAD).reduce((bi,v,i,a)=>v>a[bi]?i:bi,0);
+  const baseArr=fusProb?.HAD||original.HAD||fusProb?.HHAD||original.HHAD||[1,0,0];
+  const topIdx=baseArr.reduce((bi,v,i,a)=>v>a[bi]?i:bi,0);
   const wSegs=[["市场锚定",ew.market,"#3b82f6"],["五年同赔",ew.same_odds,"#10b981"],["五年战力",ew.strength_5y,"#f59e0b"],["盘口多池",ew.aux_surface,"#a855f7"]];
   const cohortRow=(lbl,c)=>c&&c.n?[lbl,c.n+" 场",pct(c.rates[0]),pct(c.rates[1]),pct(c.rates[2]),c.ci95?.[topIdx]?c.ci95[topIdx].map(v=>pct(v)).join(" – "):"—",(c.roi[topIdx]>=0?"+":"")+(c.roi[topIdx]*100).toFixed(1)+"%"]:[lbl,"0 场","—","—","—","—","—"];
   const gb=so?.goal_buckets||{};
@@ -143,15 +144,23 @@ function fixtures(){
  const evBlock=(primaryEv.length?primaryEv.map(renderEvCard).join(""):'<p class="muted small">暂无俱乐部或媒体独立时间戳通报（官方伤停名单已展示于上方球探面板）。</p>')+(autoEv.length?`<details><summary>查看官方伤停接口原始核对记录（${autoEv.length} 条）</summary>${autoEv.map(renderEvCard).join("")}</details>`:"");
  $("detail").innerHTML=`<div class="eyebrow">⚽ ${esc(m.league)}　/　${esc(m.match_num)}　/　ID ${selected}</div>
  <h2>${esc(m.home_team)}${m.home_rank?`<small class="rk">[${m.home_rank}]</small>`:""} <span class="vs-pill">VS</span> ${esc(m.away_team)}${m.away_rank?`<small class="rk">[${m.away_rank}]</small>`:""}</h2>
- <p class="muted">销售日 ${esc(m.business_date)}　排定开赛 ${ts(r.scheduled)}　让球线 ${esc(m.goal_line_str)}　${m.pool_flags.HAD.single?"支持单关":"串关"}</p>
+ <p class="muted">销售日 ${esc(m.business_date)}　排定开赛 ${ts(r.scheduled)}　让球线 ${esc(m.goal_line_str)}　${(m.pool_flags.HAD?.single||m.pool_flags.HHAD?.single)?"支持单关":"串关"}</p>
+ ${m.verdict?`<p class="verdict-banner stance-${esc(m.verdict.tone||'skip')}"><strong>【${esc(m.verdict.badge)}】</strong> ${esc(m.verdict.summary)}</p>`:""}
  <p class="warn">${esc(r.verdict)}${t.status==="离线"?" · 只读缓存":""}</p>
  ${m.trap?.reasons.length?`<p class="trap-mid">热门风险 ${m.trap.trap_score} 分 · ${esc(m.trap.reasons.map(x=>x.reason+" +"+x.points).join(" · "))}</p>`:""}
- <h3>胜平负概率与多源对照</h3>
+ <h3>${market.HAD?"胜平负概率与多源对照":`深盘让球 (${esc(m.goal_line_str)}) 概率与模型隐含胜平负`}</h3>
+ ${market.HAD?`
  ${fusProb?.HAD?dist(fusProb.HAD,"五年融合",true):""}
  ${dist(market.HAD,"体彩去水")}
  ${soProb?.HAD?dist(soProb.HAD,"五年同赔"):""}
  ${stProb?.HAD?dist(stProb.HAD,"五年战力"):""}
  ${dist(original.HAD,"多池盘口")}
+ `:`
+ ${fusProb?.HHAD?dist(fusProb.HHAD,`让球融合(${esc(m.goal_line_str)})`,true,["让胜","让平","让负"]):""}
+ ${market.HHAD?dist(market.HHAD,`让球去水(${esc(m.goal_line_str)})`,false,["让胜","让平","让负"]):""}
+ ${fusProb?.HAD_IMPLIED?dist(fusProb.HAD_IMPLIED,"隐含胜平负"):""}
+ ${stProb?.HAD?dist(stProb.HAD,"五年战力"):""}
+ `}
  <p class="muted">融合模型首位以外的概率合计 ${pct(r.uncertainty)}。历史同赔与战力仅修正定价系统偏差，不保证单场盈亏。</p>
  ${fusionHtml}
  ${fundHtml}

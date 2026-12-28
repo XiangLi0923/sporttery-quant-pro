@@ -252,17 +252,39 @@ def calibrated_hhad(anchor, line, surface):
              for k in "HDA"}, weights)
 
 
+def _reconcile_hhad_to_had(fused_had_map: Dict[str, float], hhad_p: Dict[str, float], gline: int) -> Dict[str, float]:
+    """Enforce exact probability equivalence between HAD and +/-1 HHAD on the same match."""
+    if gline == -1:
+        p_win = max(1e-6, min(1.0 - 1e-6, float(fused_had_map["H"])))
+        split_denom = max(1e-9, float(hhad_p["H"]) + float(hhad_p["D"]))
+        return {
+            "H": p_win * float(hhad_p["H"]) / split_denom,
+            "D": p_win * float(hhad_p["D"]) / split_denom,
+            "A": 1.0 - p_win,
+        }
+    if gline == 1:
+        p_win = max(1e-6, min(1.0 - 1e-6, float(fused_had_map["A"])))
+        split_denom = max(1e-9, float(hhad_p["D"]) + float(hhad_p["A"]))
+        return {
+            "H": 1.0 - p_win,
+            "D": p_win * float(hhad_p["D"]) / split_denom,
+            "A": p_win * float(hhad_p["A"]) / split_denom,
+        }
+    return hhad_p
+
+
 def enrich_match_with_fusion(
     m: Dict[str, Any],
     league_id: int,
     cutoff_date: str,
     config: Optional[Dict[str, Any]] = None,
     db_path: Optional[Path] = None,
+    reconcile_hhad: bool = False,
 ) -> Dict[str, Any]:
     """
     Enrich a live or replay match dict with 5-Year Sporttery Same-Odds & Causal Team Strength,
     compute dynamic multi-source weight allocation, and update both `review.probabilities.fusion`
-    and the 5-pool `analysis.pools` probabilities/EVs.
+    and the 5-pool `analysis.pools` probabilities/EVs. Supports HHAD-only deep-handicap matches.
     """
     spec = load_learned_spec()
     k_params = spec["kernel_params"]
@@ -273,16 +295,133 @@ def enrich_match_with_fusion(
     probs_block = review.get("probabilities") or {}
     mkt_list = probs_block.get("market", {}).get("HAD")
     orig_list = probs_block.get("original", {}).get("HAD")
+    gline = int(m.get("goal_line") or 0)
+    before_date = min(str(cutoff_date)[:10], str(m.get("business_date") or cutoff_date)[:10], str(m.get("match_date") or cutoff_date)[:10])
+    anchor_hh = hhad_anchor(m.get("analysis", {}).get("pools", {}).get("HHAD") or [])
+
     if not mkt_list or not orig_list:
+        if not anchor_hh:
+            return m
+        st = hdb.causal_strength_prediction(
+            m.get("home_team_id"),
+            m.get("away_team_id"),
+            before_date=before_date,
+            home_adv=float(cfg.get("home_advantage", 1.12)),
+            rho=float(cfg.get("dc_rho", -0.08)),
+            db_path=db_path,
+        )
+        analysis = m.get("analysis") or {}
+        lh_orig = float(analysis.get("lambda_home", 1.65))
+        la_orig = float(analysis.get("lambda_away", 0.85))
+        rel_str = float(st.get("reliability", 0.0)) if st.get("available") else 0.0
+        w_st = round(0.10 * rel_str, 4)
+        lh_f = (1.0 - w_st) * lh_orig + w_st * float(st.get("lam_h") or lh_orig)
+        la_f = (1.0 - w_st) * la_orig + w_st * float(st.get("lam_a") or la_orig)
+        fundamentals = m.get("fundamentals") or {}
+        impact = fundamentals.get("injuries") or {}
+        dh, da = adjustments(impact, cfg.get("w_starter_inj", 1.))
+        if dh or da:
+            lh_f, la_f = max(0.22, lh_f * (1.0 + dh)), max(0.22, la_f * (1.0 + da))
+        rho = float(cfg.get("dc_rho", -0.08))
+        ht_share = float(cfg.get("ht_goal_share", 0.44))
+        index = btts_index(fundamentals, {})
+        shared = min(.35 * min(lh_f, la_f), max(.02, min(.16, .05 + .06 * (index - .50))))
+        mat_f = build_bvp_dc_score_matrix(lh_f, la_f, shared)
+        implied_had = matrix_to_had(mat_f)
+        hhad_dc_raw = matrix_to_hhad(mat_f, gline)
+        hhad_dc_f = {k: 0.78 * anchor_hh[k] + 0.22 * hhad_dc_raw[k] for k in "HDA"}
+        s_hh = sum(hhad_dc_f.values()) or 1.0
+        hhad_dc_f = {k: v / s_hh for k, v in hhad_dc_f.items()}
+        ttg_dc_f = matrix_to_ttg(mat_f)
+        crs_dc_f = matrix_to_crs(mat_f)
+        hafu_dc_f = build_hafu_probs(lh_f, la_f, ht_share=ht_share, rho=rho)
+        analysis["lambda_home"] = round(lh_f, 3)
+        analysis["lambda_away"] = round(la_f, 3)
+        analysis["expected_total_goals"] = round(lh_f + la_f, 2)
+        pool_surfaces = {"HHAD": hhad_dc_f, "TTG": ttg_dc_f, "CRS": crs_dc_f, "HAFU": hafu_dc_f}
+        mkt_blend = {"HHAD": 0.0, "TTG": 0.52, "CRS": 0.48, "HAFU": 0.50}
+        for pcode, opts in (analysis.get("pools") or {}).items():
+            if not opts or pcode not in pool_surfaces:
+                continue
+            surf = pool_surfaces[pcode]
+            anchor = mkt_blend[pcode]
+            raw_p = {}
+            for opt in opts:
+                c = opt["code"]
+                if pcode == "HHAD":
+                    opt["market_prob"] = anchor_hh[c]
+                p_m = float(opt["market_prob"])
+                p_s = float(surf.get(c, p_m))
+                raw_p[c] = (1.0 - anchor) * p_s + anchor * p_m
+            tot_p = sum(raw_p.values()) or 1.0
+            for opt in opts:
+                p_new = raw_p[opt["code"]] / tot_p
+                opt["model_prob"] = round(p_new, 4)
+                opt["ev"] = round(p_new * float(opt["odds"]) - 1.0, 4)
+                opt["edge"] = round(p_new - float(opt["market_prob"]), 4)
+            opts.sort(key=lambda x: x["ev"], reverse=True)
+        if analysis.get("pools", {}).get("CRS"):
+            analysis["top_scores"] = sorted(analysis["pools"]["CRS"], key=lambda x: x["model_prob"], reverse=True)[:4]
+        probs_block["fusion"] = {
+            "HHAD": [hhad_dc_f[k] for k in "HDA"],
+            "HAD_IMPLIED": [implied_had[k] for k in "HDA"],
+        }
+        if st.get("available"):
+            probs_block["strength_5y"] = {"HAD": [st["probs"]["H"], st["probs"]["D"], st["probs"]["A"]]}
+        review["uncertainty"] = 1.0 - max(hhad_dc_f.values())
+        eff_w = {"market": round(0.78 * (1.0 - w_st), 4), "same_odds": 0.0, "strength_5y": w_st, "aux_surface": round(1.0 - w_st - 0.78 * (1.0 - w_st), 4)}
+        m["fusion"] = {
+            "version": "v4.2.0",
+            "hhad_only": True,
+            "implied_had": {k: round(implied_had[k], 4) for k in "HDA"},
+            "injury_adjustment": {"available": bool(impact.get("available")), "home": dh, "away": da},
+            "hhad_weights": {"market": 0.78, "empirical": 0.0, "surface": 0.22},
+            "hhad_market": anchor_hh,
+            "btts_index": index,
+            "lambda3": shared,
+            "before_date": before_date,
+            "corpus_size": 0,
+            "weights_base": {"market": 0.80, "same_odds": 0.08, "strength_5y": 0.08, "aux_surface": 0.04},
+            "weights_effective": eff_w,
+            "reliabilities": {"same_odds": 0.0, "strength_5y": round(rel_str, 4), "aux_surface": 0.65},
+            "components": {
+                "fusion": [round(implied_had[k], 4) for k in "HDA"],
+                "market": None,
+                "same_odds": None,
+                "same_odds_raw": None,
+                "strength_5y": [round(st["probs"][k], 4) for k in "HDA"] if st.get("available") else None,
+                "original": [round(implied_had[k], 4) for k in "HDA"],
+            },
+            "strength_detail": {
+                "available": st.get("available", False),
+                "home_elo": st.get("home_elo"),
+                "away_elo": st.get("away_elo"),
+                "elo_diff": st.get("elo_diff"),
+                "home_games": st.get("home_games", 0),
+                "away_games": st.get("away_games", 0),
+                "lam_h": st.get("lam_h"),
+                "lam_a": st.get("lam_a"),
+            },
+            "same_odds_detail": {
+                "hhad_same_line": {},
+                "score_structure": {},
+                "available": False,
+                "n_eff": 0.0,
+                "trust": 0.0,
+                "tight_tol": 0.025,
+                "tight_n": 0,
+                "emp_total_goals": None,
+                "cohorts": None,
+                "goal_buckets": None,
+                "top_scores": [],
+                "samples": [],
+            },
+        }
         return m
 
     had_opts = m.get("analysis", {}).get("pools", {}).get("HAD") or []
     had_odds = {o["code"]: float(o["odds"]) for o in had_opts}
-    gline = int(m.get("goal_line") or 0)
     is_single = bool(m.get("pool_flags", {}).get("HAD", {}).get("single", False))
-    before_date = min(str(cutoff_date)[:10], str(m.get("business_date") or cutoff_date)[:10], str(m.get("match_date") or cutoff_date)[:10])
-
-    anchor_hh = hhad_anchor(m["analysis"]["pools"].get("HHAD") or [])
     so = hdb.query_same_odds(
         had_odds,
         before_date=before_date,
@@ -380,6 +519,8 @@ def enrich_match_with_fusion(
     hh_weights = None
     if anchor_hh:
         hhad_dc_f, hh_weights = calibrated_hhad(anchor_hh, line, hhad_dc_f)
+        if reconcile_hhad and abs(gline) == 1:
+            hhad_dc_f = _reconcile_hhad_to_had(fused_had_map, hhad_dc_f, gline)
         probs_block["fusion"]["HHAD"] = [hhad_dc_f[k] for k in "HDA"]
     ttg_dc_f = matrix_to_ttg(mat_f)
     crs_dc_f = matrix_to_crs(mat_f)

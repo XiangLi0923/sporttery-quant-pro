@@ -342,6 +342,7 @@ function renderCalculatorMatches() {
       };
 
       const glineCls = m.goal_line < 0 ? "neg" : m.goal_line > 0 ? "pos" : "";
+      const vPill = m.verdict ? `<span class="stance-pill stance-${esc(m.verdict.tone || "skip")}">${esc(m.verdict.badge)}</span>` : "";
 
       return `
         <div class="match-card">
@@ -351,6 +352,7 @@ function renderCalculatorMatches() {
               <span class="league-tag" style="background:#${m.league_color}">${esc(m.league)}</span>
               <span class="muted small">${m.match_date} ${m.match_time.slice(0, 5)}</span>
               ${isSingle ? `<span class="single-badge">单关</span>` : ""}
+              ${vPill}
               ${(a.signals || []).map((s) => `<span class="signal-tag">${s}</span>`).join("")}
             </div>
             <button class="btn btn-ghost btn-xs" data-info="${m.match_id}">查看证据与分布</button>
@@ -526,10 +528,31 @@ async function evaluateSlip() {
   }
 }
 
+let savingTicket = false;
+let lastSavedSig = "";
+let lastSavedAt = 0;
+
 async function saveCurrentSlipTicket() {
+  if (savingTicket) return;
   if (!state.slip.length) {
     toast("请先选择至少 1 场比赛的模拟项");
     return;
+  }
+  const sig = JSON.stringify({
+    pt: [...state.passTypes].sort(),
+    m: state.multiple,
+    legs: state.slip.map((x) => `${x.match_id}:${x.pool}:${x.code}`).sort(),
+  });
+  if (sig === lastSavedSig && Date.now() - lastSavedAt < 15000) {
+    toast("该模拟方案刚刚已保存，请勿重复点击");
+    return;
+  }
+  const btn = document.getElementById("btnSaveTicket");
+  const origText = btn ? btn.textContent : "写入模拟账本 · 追踪开奖";
+  savingTicket = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ 正在写入账本…";
   }
   const title = document.getElementById("slipTitle").value.trim() ||
     `混合过关方案 (${state.passTypes.map((x) => x.replace("x", "串")).join("+")})`;
@@ -544,11 +567,29 @@ async function saveCurrentSlipTicket() {
         multiple: state.multiple,
       }),
     });
+    lastSavedSig = sig;
+    lastSavedAt = Date.now();
     toast("已写入模拟账本！可在「模拟账本」中追踪开奖结算。");
     document.getElementById("slipTitle").value = "";
     loadLedger();
   } catch (e) {
     toast(`提交失败: ${e.message}`);
+  } finally {
+    savingTicket = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  }
+}
+
+async function deleteSimTicket(tid) {
+  try {
+    await api(`/api/tickets/${tid}`, { method: "DELETE" });
+    toast(`已删除模拟单 #${tid}`);
+    loadLedger();
+  } catch (e) {
+    toast(`删除失败: ${e.message}`);
   }
 }
 
@@ -608,6 +649,7 @@ async function loadLedger() {
                   ${t.status !== "PENDING" ? ` · <strong class="${t.profit >= 0 ? "text-green" : "text-red"}">实得 ¥${t.actual_return} (${t.profit >= 0 ? "+" : ""}¥${t.profit})</strong>` : ""}
                 </div>
               </div>
+              <button class="btn btn-ghost btn-xs private" data-del-ticket="${t.id}" title="删除该模拟单">删除</button>
             </div>
             <div class="ticket-legs-wrap">
               ${(t.legs || [])
@@ -750,4 +792,5 @@ document.addEventListener('click',e=>{
  if(d.info) showFixture(Number(d.info));
  if(d.remove!==undefined) removeSlipIdx(Number(d.remove));
  if(d.pass) togglePassType(d.pass);
+ if(d.delTicket) deleteSimTicket(Number(d.delTicket));
 });

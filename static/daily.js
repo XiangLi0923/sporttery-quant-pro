@@ -48,7 +48,8 @@ const price = odds => Number.isFinite(odds) && odds>1 ? "@"+odds.toFixed(2) : "�
 const netReturn = ev => Number.isFinite(ev) ? (ev>=0?"+":"")+pct(ev) : "待核实";
 const matchup = m => esc(m.home_team)+" vs "+esc(m.away_team);
 const evidenceLink = m => `<button class="daily-link" data-focus="${m.match_id}">后台依据 ↗</button>`;
-const matchInfo = m => `${esc(m.match_num)} · ${esc(m.league)} ${esc(m.match_date.slice(5))} ${esc(m.match_time.slice(0,5))}${m.pool_flags.HAD.single?' <span class="single-badge">单关</span>':""}`;
+const matchInfo = m => `${esc(m.match_num)} · ${esc(m.league)} ${esc(m.match_date.slice(5))} ${esc(m.match_time.slice(0,5))}${(m.pool_flags.HAD?.single||m.pool_flags.HHAD?.single)?' <span class="single-badge">单关</span>':""}`;
+const stancePill = m => m?.verdict ? `<span class="stance-pill stance-${esc(m.verdict.tone||'skip')}">${esc(m.verdict.badge)}</span>` : "";
 
 function injuryHint(m){
   const inj=m.fundamentals?.injuries;
@@ -79,18 +80,28 @@ function singleOption(group){
   if(!x || !(Date.parse(group.expires)>Date.now()))return;
   return ranked(state.matchesMap[x.id],"HAD").find(o=>o.code==="HDA"[x.index]);
 }
-function singleCard(group){
+function singleCard(group, rows=[]){
   if(!$("day").value)return "请选择一个销售日查看单场重点。";
   const x=group?.pick;
-  if(!x)return "本日单场稳胆暂空（今日场次盘面分歧较大或未达高胜率门槛，宁缺毋滥；请参考下方组合方案与全五玩法推测）";
+  if(!x){
+    const fadeCnt=rows.filter(m=>m.verdict?.stance==="FADE_UPSET").length;
+    const hotCnt=rows.filter(m=>m.verdict?.stance==="SKIP_OVERHEATED").length;
+    const deepCnt=rows.filter(m=>m.verdict?.stance==="HHAD_ONLY").length;
+    const parts=[];
+    if(fadeCnt)parts.push(`${fadeCnt} 场触发高危已一票否决正路（转入下方反搏受让）`);
+    if(hotCnt)parts.push(`${hotCnt} 场低赔虚高无优势建议不买`);
+    if(deepCnt)parts.push(`${deepCnt} 场官方仅开让球深盘`);
+    const detail=parts.length?`：${parts.join("，")}。今日建议空仓省钱或仅参考下方受让方向。`:"（今日场次盘面胶着无正路优势，建议空仓观望，绝不硬凑蚊子肉）";
+    return `本日单场稳胆暂空${detail}`;
+  }
   const option=singleOption(group);
   if(!option)return "已过期或赔率不全，请刷新赛程。";
   const m=state.matchesMap[x.id];
   const team=[m.home_team,"",m.away_team][x.index];
   return `<div class="single-pick">
-    <div><small>单场重点 · ${matchInfo(m)}</small>
+    <div><small>单场正路精选 · ${matchInfo(m)} ${stancePill(m)}</small>
       <h2>${esc(team)} ${outcomes[x.index]} <span>${price(option.odds)}</span></h2>
-      <b>${matchup(m)}</b>${m.trap?.level==="HIGH"?' <strong class="trap-high">高危避雷 · 谨防爆冷</strong>':""}
+      <b>${matchup(m)}</b>
     </div>
     <div><b>预计命中率 ${pct(x.p)} · 落空风险 ${missPct(x.p)}</b>
       <div class="pick-meter" aria-hidden="true"><span style="width:${pct(x.p)}"></span></div>
@@ -137,7 +148,7 @@ function comboCard(c,i){
 }
 
 function trapReason({reason}){
-  if(reason.startsWith("同赔"))return "相似赔率下，热门方过去胜率偏低";
+  if(reason.startsWith("同赔"))return reason.includes("显著")?"五年同赔下热门胜率明显虚高":"相似赔率下热门过去胜率偏低";
   if(reason.startsWith("让平"))return "当心恰好净胜"+(reason.match(/\d+/)?.[0]||"指定")+"球";
   if(reason.includes("门将"))return "主力门将缺阵";
   if(reason.includes("伤停"))return "主力伤停影响比对手大";
@@ -145,9 +156,12 @@ function trapReason({reason}){
   if(reason.startsWith("主队交锋"))return "主队过往交锋不落下风";
   if(reason.includes("失球"))return "近期失球较多";
   if(reason.includes("Elo"))return "热门方实力优势不明显";
+  if(reason.includes("多源融合"))return "模型胜率显著低于盘口预期";
   return "风险原因待核实";
 }
 function alternative(m){
+  const anti=m.verdict?.counter;
+  if(anti)return `防 ${esc(anti.label)} ${price(anti.odds)}`;
   const handicap=ranked(m,"HHAD");
   const draw=handicap.find(o=>o.code==="D");
   const home=m.trap.fav_side==="H";
@@ -164,23 +178,26 @@ function trapCards(rows){
     .sort((a,b)=>b.trap.trap_score-a.trap.trap_score).slice(0,4);
   return risks.map(m=>{
     const t=m.trap;
+    const isHigh=t.level==="HIGH";
+    const antiBtn=isHigh && m.verdict?.counter?`<button class="btn btn-ghost btn-sm" data-counter="${m.match_id}">反搏受让 →</button>`:"";
+    const advice=isHigh?"已从正路推荐一票否决 · 禁追低赔正路，可反搏受让":"已从正路推荐剔除 · 蚊子肉偏热无优势，建议直接不买";
     return `<article class="trap-card card">
-      <div>${t.level==="HIGH"?'<b class="trap-high">高危避雷</b>':'<b class="trap-mid">冷门注意</b>'}
+      <div>${isHigh?'<b class="trap-high">高危禁买正路</b>':'<b class="trap-mid">虚高建议不买</b>'}
       <strong>${esc(m.match_num)} ${matchup(m)}</strong> · 大热方 ${esc(t.team)} ${price(t.odds)}</div>
-      <p>${t.reasons.map(trapReason).join(" · ")}</p>
-      <div class="row-between"><b>💡 ${alternative(m)}</b>${evidenceLink(m)}</div>
+      <p>${t.reasons.map(trapReason).join(" · ")}（${advice}）</p>
+      <div class="row-between"><b>💡 ${alternative(m)}</b><div>${antiBtn} ${evidenceLink(m)}</div></div>
     </article>`;
-  }).join("")||'<div class="sync-ok">✅ 本销售日暂无触发高危或冷门预警的低赔热门场次</div>';
+  }).join("")||'<div class="sync-ok">✅ 本销售日暂无触发高危或虚高预警的低赔热门场次</div>';
 }
 
 function poolValue(m,pool){
   const sorted=ranked(m,pool);
   const first=sorted[0];
-  if(!first)return pool==="HAD"?"未开单胜平负":"暂未开售";
+  if(!first)return pool==="HAD"?'<span class="muted">未开单胜平负</span>':"暂未开售";
   if(pool==="HAD" || pool==="HHAD"){
     let badge="";
     if(pool==="HAD" && m.trap?.level==="HIGH" && m.trap.fav_side===first.code){
-      badge='<b class="trap-high">⚠️防冷</b>';
+      badge='<b class="trap-high">🚫禁正路·防冷</b>';
     }
     if(pool==="HHAD" && Math.abs(m.goal_line)===1){
       const draw=sorted.find(o=>o.code==="D")?.model_prob;
@@ -217,7 +234,7 @@ function renderPools(rows){
   const names={...POOL_NAMES,CRS:"高概率比分"};
   const heading=`<div class="pool-row pool-heading"><span>场次与对阵 · 北京时间</span>${pools.map(k=>`<span>${names[k]}</span>`).join("")}<span>详细资料</span></div>`;
   const body=matches.map(m=>`<article class="pool-row" data-match="${m.match_id}">
-    <div class="pool-match"><small>${matchInfo(m)}</small><strong>${matchup(m)}</strong><span>${injuryHint(m)}</span></div>
+    <div class="pool-match"><small>${matchInfo(m)} ${stancePill(m)}</small><strong>${matchup(m)}</strong><span>${injuryHint(m)||esc(m.verdict?.summary||"")}</span></div>
     ${pools.map(k=>`<div data-pool="${k}"><span class="slot-title">${names[k]}</span>${poolValue(m,k)}</div>`).join("")}
     ${evidenceLink(m)}
   </article>`).join("");
@@ -260,7 +277,7 @@ function renderDaily(){
   const times=[expires,Date.parse(group?.expires),...dash.matches.map(m=>Date.parse(m.review.scheduled))];
   dailyTimer=setTimeout(renderDaily,Math.min(...times.filter(t=>t>now))-now+30);
   const rows=salesRows(dash);
-  $("daily").innerHTML=rows.length && decision?singleCard(group):"暂无可用场次或单场判断。";
+  $("daily").innerHTML=rows.length && decision?singleCard(group,rows):"暂无可用场次或单场判断。";
   const combos=(decision?.weekend_combos||[]).map(comboCard).join("");
   $("weekendCombos").innerHTML=combos?`<p class="muted small">本期组合可跨销售日 · 各场按独立结果估算，命中不代表盈利。点对阵查看依据。</p>
     <div class="combo-grid">${combos}</div>`:'<p class="muted">暂无符合条件的组合。</p>';
@@ -278,7 +295,14 @@ function loadPlan(button){
   const dash=state.dashboard;
   if(!dash || dash.meta.reason || dash.meta.status==="离线" || !(expiresAt(dash.meta)>Date.now()))return renderDaily();
   const c=dash.decision?.weekend_combos?.[button.dataset.loadCombo];
-  if(button.dataset.single){
+  if(button.dataset.counter){
+    const m=state.matchesMap[button.dataset.counter];
+    const o=m?.verdict?.counter;
+    if(!o)return renderDaily();
+    state.slip=[{...o}];
+    state.passTypes=o.single_allowed?["1x1"]:[];
+    $("slipTitle").value="反搏受让 "+o.match_num;
+  }else if(button.dataset.single){
     const o=singleOption(dash.decision?.days?.[$("day").value]);
     if(!o || String(o.match_id)!==button.dataset.single)return renderDaily();
     state.slip=[{...o}];
@@ -309,7 +333,7 @@ for(const id of ["tab-plans","skipped"]){
   $(id).onclick=e=>{
     const button=e.target.closest("button");
     if(button?.dataset.focus)focusMatch(button.dataset.focus);
-    if(button?.matches("[data-single],[data-load-combo]"))loadPlan(button);
+    if(button?.matches("[data-single],[data-load-combo],[data-counter]"))loadPlan(button);
   };
 }
 new MutationObserver(()=>{

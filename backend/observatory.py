@@ -10,7 +10,7 @@ from . import fusion, history_db as hdb, enrichment
 from research.collect import ROOT,RAW,STUDY,read,TZ,now
 from research.protocol import KEYS,baseline,clean,stamp
 from .personal import require
-VERSION='v4.0.0'
+VERSION='v4.2.0'
 DB=Path(os.environ.get('SQ_DATA_DIR') or (ROOT/'data'))/'observations.sqlite3'
 LOCK=threading.RLock()
 CALENDAR=BASE_URL+'/getMatchCalculatorV1.qry'
@@ -150,7 +150,7 @@ def observe(r,cut,past,items,config,offline,detail=None):
         feed_ticks=[s[pool] for s in past if s.get(pool) and stamp(s[pool])<stamp(latest)]
         hist[pool+'List']=bonus_ticks+feed_ticks+[latest]
     h,issues=clean(hist,cut)
-    require(h['hadList'],'缺可用胜平负或已停售')
+    require(h['hadList'] or h['hhadList'],'缺可用胜平负或已停售')
     m={k:r[k] for k in ['matchId','matchNumStr','matchDate','homeTeamId','awayTeamId','leagueId']}
     m.update(homeTeam=r['homeTeamAbbName'],awayTeam=r['awayTeamAbbName'],leagueNameAbbr=r['leagueAbbName'])
     q=dict(match=m,history=h,issues=issues,sale=r['businessDate'],scheduled=ko.isoformat(),actual=None,source=CALENDAR,tz='Asia/Shanghai',
@@ -165,11 +165,13 @@ def observe(r,cut,past,items,config,offline,detail=None):
         single=f.get('bettingSingle')==1
         result['pool_flags'][pool].update(single=single,all_up=f.get('bettingAllup')==1,status=f.get('poolStatus','Unknown'))
         for opt in options:opt['single_allowed']=single
-    age=round((cut-stamp(h['hadList'][-1])).total_seconds()/60)
+    primary_ticks=h['hadList'] or h['hhadList']
+    primary_pool='HAD' if h['hadList'] else 'HHAD'
+    age=round((cut-stamp(primary_ticks[-1])).total_seconds()/60)
     review=assess(items,cut)
     if offline or age>1440:review['verdict']='不作判断 · 离线或胜平负已超过 24 小时未更新'
-    review.update(age=age,scheduled=ko.isoformat(),probabilities=dist,latest=stamp(h['hadList'][-1]).isoformat(),
-                  uncertainty=1-max(dist['original']['HAD']),source=CALENDAR)
+    review.update(age=age,scheduled=ko.isoformat(),probabilities=dist,latest=stamp(primary_ticks[-1]).isoformat(),
+                  uncertainty=1-max(dist['original'][primary_pool]),source=CALENDAR,hhad_only=(primary_pool=='HHAD'))
     result['review']=review
     return result,dict(question=q,review=review,analysis=result['analysis'])
 
@@ -197,7 +199,7 @@ def dashboard(client,config,force=False,timer=False):
                 items=[json.loads(x[0]) for x in db.execute('select body from evidence where mid=? order by id',(mid,))]
                 m,doc=observe(r,cut,past[mid],items,config,status=='离线',detail=details_map.get(mid))
                 if hdb.HISTORY_DB.exists():
-                    fusion.enrich_match_with_fusion(m,r.get('leagueId') or 0,cut.date().isoformat(),config)
+                    fusion.enrich_match_with_fusion(m,r.get('leagueId') or 0,cut.date().isoformat(),config,reconcile_hhad=True)
                     doc['fusion']=m.get('fusion')
                     doc['review']=m['review']
                     doc['analysis']=m['analysis']
@@ -242,7 +244,7 @@ def review_pending(client):
             if r.get('matchResultStatus')!='2' or not re.fullmatch(r'\d+:\d+',r.get('sectionsNo999') or ''):continue
             i,j=map(int,r['sectionsNo999'].split(':'))
             outcome=0 if i>j else 1 if i==j else 2
-            detail={k:dict(hit=p['HAD'].index(max(p['HAD']))==outcome,brier=sum((x-int(y==outcome))**2 for y,x in enumerate(p['HAD']))) for k,p in d['review']['probabilities'].items()}
+            detail={k:dict(hit=p['HAD'].index(max(p['HAD']))==outcome,brier=sum((x-int(y==outcome))**2 for y,x in enumerate(p['HAD']))) for k,p in d['review']['probabilities'].items() if isinstance(p,dict) and 'HAD' in p}
             count+=db.execute('insert or ignore into reviews values(?,?,?)',(fid,now(),json.dumps(dict(ft=r['sectionsNo999'],scores=detail)))).rowcount
         return count
 

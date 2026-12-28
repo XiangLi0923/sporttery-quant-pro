@@ -6,6 +6,7 @@ from datetime import datetime,timedelta
 from functools import lru_cache
 from . import observatory as obs, fusion, history_db as hdb
 from .trap_radar import radar
+from .verdict import judge_match
 from .optimizer import evaluate_ticket
 from .decision import choose, result, VERSION
 from research.collect import TZ, STUDY, read
@@ -23,7 +24,9 @@ def live_row(m,league,now,available):
     review=m['review']
     ko=datetime.fromisoformat(review['scheduled'])
     latest=datetime.fromisoformat(review['latest'])
-    status=m['pool_flags']['HAD']['status']
+    hhad_only=bool(review.get('hhad_only') or m['pool_flags']['HAD']['status']!='Selling')
+    primary_pool='HHAD' if hhad_only else 'HAD'
+    status=m['pool_flags'][primary_pool]['status']
     block=''
     if not available:
         block='离线或采集已过期'
@@ -36,10 +39,12 @@ def live_row(m,league,now,available):
     key=f"{league}/{m['home_team_id']}/{m['away_team_id']}"
     p=dict(review['probabilities'])
     check=reference().get(key)
-    if check and ko.date().isoformat()>'2026-10-21':
+    if check and ko.date().isoformat()>'2026-10-21' and not hhad_only:
         p['penaltyblog']={'HAD':check}
-    return dict(id=m['match_id'],models={k:{'HAD':v.get('HAD')} for k,v in p.items()},
+    trap=m.get('trap') or {}
+    return dict(id=m['match_id'],models={k:{'HAD':v.get('HAD')} for k,v in p.items() if isinstance(v,dict) and v.get('HAD')},
                 age_min=round((now-latest).total_seconds()/60,1),block=block,
+                hhad_only=hhad_only,trap_level=trap.get('level'),trap_score=trap.get('trap_score'),
                 conflict=bool(review.get('conflicts')),scheduled=review['scheduled'],
                 latest=review['latest'],odds={o['code']:o['odds'] for o in m['analysis']['pools']['HAD']})
 
@@ -73,7 +78,7 @@ def tally(db):
 
 
 def build_weekend_combos(matches,now):
-    """One leg per match, no stake suggestions. Compare sub-ticket unions exactly."""
+    """Coherent, stance-aligned, cross-combo de-duplicated combinations. Never force bad picks."""
     eligible = []
     for m in matches:
         r = m["review"]
@@ -82,36 +87,77 @@ def build_weekend_combos(matches,now):
                 and not r.get("conflicts") and m.get("fusion")):
             eligible.append(m)
 
+    def pool_ready(m, pool):
+        flags = m["pool_flags"].get(pool) or {}
+        if flags.get("status") != "Selling" or not flags.get("all_up"):
+            return False
+        if pool == "HHAD":
+            if not m["fusion"].get("hhad_weights"):
+                return False
+            ticks = (m.get("odds_history") or {}).get("hhadList") or []
+            if ticks and not timedelta(0) <= now - obs.stamp(ticks[-1]) < timedelta(hours=24):
+                return False
+        return True
+
     def candidates(m, mode):
+        verdict = m.get("verdict") or judge_match(m, True)
+        stance = verdict.get("stance")
         trap = m.get("trap") or {}
         inj = (m.get("fundamentals") or {}).get("injuries") or {}
-        if mode == "anchor" and (trap.get("level") == "HIGH" or
-                any((inj.get(s+"_summary") or {}).get("key_gk_out") for s in ("home", "away"))):
+        gline = int(m.get("goal_line") or 0)
+
+        # Mode 1: Anchor straight parlay -> strictly LEAN_STRAIGHT matches, aligned with favored winner!
+        if mode == "anchor":
+            if stance != "LEAN_STRAIGHT" or any((inj.get(s+"_summary") or {}).get("key_gk_out") for s in ("home", "away")):
+                return
+            rec = verdict.get("recommended")
+            if rec and pool_ready(m, rec["pool"]) and 0 < rec["model_prob"] < 1 and rec["odds"] > 1:
+                yield rec
             return
-        for pool in ("HAD", "HHAD"):
-            flags = m["pool_flags"].get(pool) or {}
-            if flags.get("status") != "Selling" or not flags.get("all_up"):
-                continue
-            if pool == "HHAD" and not m["fusion"].get("hhad_weights"):
-                continue
-            if pool == "HHAD":
-                ticks = (m.get("odds_history") or {}).get("hhadList") or []
-                if not ticks or not timedelta(0) <= now - obs.stamp(ticks[-1]) < timedelta(hours=24):
+
+        # Mode 2: Counter-trap / Handicap value -> strictly HHAD pool, NEVER bet against our own LEAN_STRAIGHT pick!
+        if mode == "value":
+            if not pool_ready(m, "HHAD"):
+                return
+            if stance == "FADE_UPSET":
+                anti = verdict.get("counter")
+                if anti and anti.get("pool") == "HHAD" and 0 < anti["model_prob"] < 1 and anti["odds"] > 1:
+                    yield anti
+                return
+            rec_code = (verdict.get("recommended") or {}).get("code") if stance == "LEAN_STRAIGHT" else None
+            for o in m["analysis"]["pools"].get("HHAD") or []:
+                if not 0 < o["model_prob"] < 1 or o["odds"] <= 1.35:
                     continue
-            for o in m["analysis"]["pools"].get(pool) or []:
-                if not 0 < o["model_prob"] < 1 or o["odds"] <= 1:
+                # Never pick (-1)让负 on a match we endorse for Home Win, nor (+1)让胜 on Away Win
+                if rec_code == "H" and gline < 0 and o["code"] == "A":
                     continue
-                if mode == "value" and pool != "HHAD":
+                if rec_code == "A" and gline > 0 and o["code"] == "H":
                     continue
-                if mode == "upside":
-                    cold = pool == "HAD" and o["code"] == "D" and trap.get("level") in ("HIGH", "MEDIUM")
-                    narrow = (pool == "HHAD" and o["code"] == "D" and abs(m["goal_line"]) == 1
-                              and m["fusion"]["btts_index"] > .50)
-                    edge = inj.get("net_home_advantage", 0)
-                    advantage = abs(edge) >= 1 and o["code"] == ("H" if edge > 0 else "A")
-                    if o["odds"] < 1.90 or not (cold or narrow or advantage):
+                if o["model_prob"] >= 0.36 and (o.get("edge", 0.0) >= -0.005 or stance == "HHAD_ONLY"):
+                    yield o
+            return
+
+        # Mode 3: High-odds upset / narrow-margin -> non-straight matches with concrete upset/margin signal
+        if mode == "upside":
+            if stance == "LEAN_STRAIGHT":
+                return
+            for pool in ("HAD", "HHAD"):
+                if not pool_ready(m, pool):
+                    continue
+                for o in m["analysis"]["pools"].get(pool) or []:
+                    if not 0 < o["model_prob"] < 1 or o["odds"] < 1.90:
                         continue
-                yield o
+                    cold = (stance == "FADE_UPSET" and (
+                        (pool == "HAD" and o["code"] == "D") or
+                        (pool == "HHAD" and verdict.get("counter") and o["code"] == verdict["counter"]["code"])
+                    ))
+                    narrow = (pool == "HHAD" and o["code"] == "D" and abs(gline) >= 1
+                              and (m["fusion"].get("btts_index", 0) > .50 or o.get("edge", 0) >= 0.005))
+                    edge_val = inj.get("net_home_advantage", 0)
+                    advantage = abs(edge_val) >= 1 and o["code"] == ("H" if edge_val > 0 else "A")
+                    pos_edge = o.get("edge", 0.0) >= 0.015 and o["model_prob"] >= 0.24
+                    if cold or narrow or advantage or pos_edge:
+                        yield o
 
     def _pack(key,tag,title,subtitle,pair):
         legs = [o for _, o in pair]
@@ -133,24 +179,31 @@ def build_weekend_combos(matches,now):
                      n_eff=(m['fusion']['same_odds_detail'].get('hhad_same_line',{})
                             if o['pool']=='HHAD' else m['fusion']['same_odds_detail']).get('n_eff',0),
                      trap=(m.get("trap") or {}).get("level"),
+                     stance=(m.get("verdict") or {}).get("badge"),
                      pool=o['pool'],label=o['label'],odds=o['odds'],
                      prob=round(float(o['model_prob']),4),ev=round(float(o['ev']),4))
                 for m,o in pair
             ],
         )
 
-    combos=[]
+    combos = []
+    used_counts = defaultdict(int)
     for mode, size, tag, title, subtitle in (
-        ("anchor", 2, "排雷稳胆", "排雷稳胆 · 2串1", "剔除高危与一门缺阵，再按模型概率排序"),
-        ("value", 2, "让球价值", "让球 / 卡盘价值 · 2串1", "三项让球按理论 EV 排序，仍可能为负"),
-        ("upside", 3, "小注高倍博弈", "3串1 与 3串4 对照", "冷平、一球让平或伤停差异，比较容错代价"),
+        ("anchor", 2, "正路稳胆", "正路精选 · 2串1", "仅限无暗雷正路场次，宁缺毋滥"),
+        ("value", 2, "受让与让球价值", "反搏受让 / 让球价值 · 2串1", "同场不与正路互搏，优先未重复场次"),
+        ("upside", 3, "冷门与卡盘博弈", "3串1 与 3串4 对照", "防冷受让、卡盘让平或正边际高赔"),
     ):
-        def rank(o):
-            return (o["model_prob"], o["ev"]) if mode == "anchor" else (o["ev"], o["model_prob"])
-        pairs = [(m, max(candidates(m, mode), key=rank, default=None)) for m in eligible]
-        pairs = sorted((pair for pair in pairs if pair[1]), key=lambda pair: rank(pair[1]), reverse=True)
-        if len(pairs) >= size:
-            combos.append(_pack(f"{mode}_{size}x1",tag,title,subtitle,pairs[:size]))
+        def opt_rank(o):
+            return (o.get("edge", 0.0) * 1.5 + o["model_prob"], o["ev"]) if mode == "anchor" else (o["ev"], o["model_prob"])
+        raw_pairs = [(m, max(candidates(m, mode), key=opt_rank, default=None)) for m in eligible]
+        # Cross-combo de-duplication: strongly prefer matches not yet used in earlier combos, and cap <= 2 uses
+        valid_pairs = [p for p in raw_pairs if p[1] and used_counts[p[0]["match_id"]] < 2]
+        valid_pairs.sort(key=lambda p: (-used_counts[p[0]["match_id"]], *opt_rank(p[1])), reverse=True)
+        if len(valid_pairs) >= size:
+            chosen = valid_pairs[:size]
+            for m_chosen, _ in chosen:
+                used_counts[m_chosen["match_id"]] += 1
+            combos.append(_pack(f"{mode}_{size}x1",tag,title,subtitle,chosen))
     return combos
 
 
@@ -172,8 +225,10 @@ def attach(data,now=None):
         feed=db.execute('SELECT body FROM feeds WHERE at=? ORDER BY id DESC LIMIT 1',(stamp,)).fetchone()
         leagues={r.get('matchId'):r.get('leagueId') for r in obs.listed(json.loads(feed[0]))} if feed else {}
         for m in data['matches']:
-            if fresh and m['pool_flags']['HAD']['status']=='Selling' and now < datetime.fromisoformat(m['review']['scheduled']):
+            active_sell = (m['pool_flags']['HAD']['status']=='Selling' or m['pool_flags']['HHAD']['status']=='Selling')
+            if fresh and active_sell and now < datetime.fromisoformat(m['review']['scheduled']):
                 m['trap']=radar(m)
+            m['verdict']=judge_match(m, fresh and active_sell and now < datetime.fromisoformat(m['review']['scheduled']))
             groups[m['business_date']].append(live_row(m,leagues.get(m['match_id']),now,fresh))
         for day,rows in groups.items():
             d=choose(rows)

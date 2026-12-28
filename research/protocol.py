@@ -74,7 +74,7 @@ def baseline(q,config=None):
     clean_hist,_=clean(hist,datetime.fromisoformat(q['cutoff']))
     if clean_hist!=hist:raise ValueError('题目含越界或未知字段')
     m=_reconstruct_historical_match(q['match'],{'oddsHistory':hist},q.get('feature') or {},q.get('tables') or {})
-    if m is None or not m['pools']['HAD']:return None,{}
+    if m is None or not (m['pools']['HAD'] or m['pools']['HHAD']):return None,{}
     m.update(business_date=q['sale'],match_time=(q.get('scheduled') or '')[11:19])
     for flag in m['pool_flags'].values():flag.update(single=False,all_up=False,status='Unknown')
     cfg={**(config or {}),'kelly_fraction':0,'max_single_stake_pct':0,'bankroll':0}
@@ -99,5 +99,8 @@ def baseline(q,config=None):
         market[pool]=normalize(p[k] for k in keys)
         by_code={o['code']:o['model_prob'] for o in options}
         original[pool]=normalize(by_code[k] for k in keys)
-    original['NET']=grid_probs(build_dc_score_matrix(a['lambda_home'],a['lambda_away'],cfg.get('dc_rho',-.08)))['NET']
+    dc_grid=grid_probs(build_dc_score_matrix(a['lambda_home'],a['lambda_away'],cfg.get('dc_rho',-.08)),m.get('goal_line'))
+    original['NET']=dc_grid['NET']
+    if 'HAD' not in original:
+        original['HAD_IMPLIED']=dc_grid['HAD']
     return result,{'market':market,'original':original}

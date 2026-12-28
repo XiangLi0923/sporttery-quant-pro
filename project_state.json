@@ -5,10 +5,10 @@
     "architect_auditor": "Antigravity (Gemini)",
     "lead_engineer": "Codex"
   },
-  "current_version": "v4.1.0",
-  "target_version": "v4.1.0",
-  "live_version": "v4.1.0",
-  "git_head_tag": "v4.1.0",
+  "current_version": "v4.2.0",
+  "target_version": "v4.2.0",
+  "live_version": "v4.2.0",
+  "git_head_tag": "v4.2.0",
   "live_endpoints": {
     "render_cloud": "https://sporttery-quant-pro.onrender.com",
     "local_server": "http://127.0.0.1:5058/"
@@ -174,14 +174,14 @@
     }
   ],
   "active_milestone": {
-    "id": "M4.1-LIVE-DEPLOYED",
-    "title": "v4.1.0 极简前台与后台统一收纳版已正式上线 Render 与本机，周末持续赛前黑盒实盘观察",
-    "spec_file": "docs/SPEC_V4_1_SIMPLE_UI.md",
+    "id": "M4.2-UNIFIED-VERDICT",
+    "title": "v4.2.0 唯一裁决立场（消灭推荐与避雷左右互搏）、避雷针去虚胖、波尔图等单开让球深盘全兼容及账本防连点止损",
+    "spec_file": "docs/SPEC_V4_2_UNIFIED_VERDICT.md",
     "status": "LIVE_DEPLOYED",
-    "assigned_to": "Weekend Black-Box Observation (Next algorithm candidate: TTG/league-tempo conditioned 5Y same-odds after 2026-12-28 settlement)",
-    "red_team_reviewer": "Antigravity (Gemini)",
+    "assigned_to": "Live Pre-Kickoff Observation (Monday 002/003/004 Porto -2 & Tuesday 001)",
+    "red_team_reviewer": "Antigravity (Gemini) × Codex",
     "push_approved": true,
-    "implementation_commit": "b9c67c9"
+    "implementation_commit": "v4.2.0"
   },
   "roadmap_v4_backlog": [
     {
@@ -216,6 +216,12 @@
     }
   ],
   "last_handoff": {
+    "timestamp": "2026-12-29T00:42:00+08:00",
+    "from_agent": "Antigravity (Gemini)",
+    "to_agent": "Owner live check / Codex peer review",
+    "summary": "应负责人实战纠偏指令冻结并落地 v4.2.0 (SPEC_V4_2_UNIFIED_VERDICT)：① 新增 backend/verdict.py 统一单场立场，decision.py 对中高危暗雷与负边际蚊子肉一票否决（彻底消灭布拉加@1.44 既上推荐又上高危的精神分裂，今日诚实置空稳胆）；② trap_radar.py 砍掉一球盘让平 22 分常驻虚胖项并改为 3.5%/5.5% 阶梯阈值；③ 放行未开单胜平负场次（找回周一004 波尔图 -2 全四池分析），实时融合强制 HAD 与 ±1 让球等价概率对齐，串关跨单去重；④ 模拟单保存 15s 防连点、支持单笔删除、阵亡多关串关提前结算为 LOST。83 项单测、ui_ledger、双尺寸 7 视图无头浏览器及 31 份封存档指纹全部通过。"
+  },
+  "previous_handoff_20261228_1648": {
     "timestamp": "2026-12-28T16:48:30+08:00",
     "from_agent": "Antigravity (Gemini)",
     "to_agent": "Owner live check / Monday post-match settlement",

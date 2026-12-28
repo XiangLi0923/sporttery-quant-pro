@@ -773,4 +773,10 @@ button.odd-cell:hover { background: var(--s3); border-color: rgba(148, 163, 184,
   .card { padding: 15px; }
   #futureStats, #detail { scroll-margin-top: 64px; }
 }
+.stance-pill { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; vertical-align: middle; margin-left: 4px; border: 1px solid transparent; }
+.stance-good { background: rgba(16, 185, 129, .16); color: var(--brand, #10b981); border-color: rgba(16, 185, 129, .38); }
+.stance-fade { background: rgba(239, 68, 68, .16); color: var(--red, #f87171); border-color: rgba(239, 68, 68, .4); }
+.stance-skip { background: rgba(148, 163, 184, .13); color: var(--t2, #94a3b8); border-color: rgba(148, 163, 184, .28); }
+.stance-deep { background: rgba(245, 158, 11, .16); color: var(--gold, #fbbf24); border-color: rgba(245, 158, 11, .38); }
+.verdict-banner { padding: 8px 12px; border-radius: 8px; margin: 8px 0; font-size: 13px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -80,7 +80,7 @@ def guard():
     if request.headers.get("Sec-Fetch-Site")=="cross-site" or request.headers.get("Origin",request.host_url[:-1])!=request.host_url[:-1]:
         return jsonify(ok=False,error="仅限同源操作"),403
     if relay.receiver() and (request.path.startswith("/api/personal") or
-                             (request.method=="POST" and request.path!="/api/ticket/evaluate")):
+                             (request.method in ("POST","DELETE") and request.path!="/api/ticket/evaluate")):
         return jsonify(ok=False,error="云端为研究只读模式，记账、录入与设置请用本机"),403
     if request.method=="POST" and not request.is_json:
         return jsonify(ok=False,error="请使用页面表单"),415
@@ -261,8 +261,15 @@ def tickets():
     require(ev.get('valid'),ev.get('error','选项无效'))
     title=body.get('title') or '手工模拟'
     require(re.fullmatch(r'[\w /+()（）.-]{1,60}',title),'请使用简短匿名标题')
+    dup_id=db.find_recent_duplicate_ticket(body.get('pass_types') or [],body.get('multiple',1),legs,15)
+    require(dup_id is None,'相同模拟方案刚刚已保存，请勿重复提交')
     tid=db.create_ticket(dict(ev,title=title,tier='custom',legs=legs,note='手工模拟'))
     return jsonify(ok=True,ticket_id=tid,evaluation=ev)
+
+@app.delete("/api/tickets/<int:tid>")
+def remove_ticket(tid):
+    db.delete_ticket(tid)
+    return jsonify(ok=True,deleted=tid)
 
 @app.post("/api/tickets/settle")
 def settle():

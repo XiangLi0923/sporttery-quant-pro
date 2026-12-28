@@ -75,16 +75,23 @@ class V4(unittest.TestCase):
 
     def test_radar_thresholds(self):
         from backend.trap_radar import radar
-        opts=[dict(code=k,odds=v,market_prob=.6) for k,v in zip("HDA",[4,3,1.68])]
-        same=dict(cohorts=dict(all=dict(n=30,rates=[.2,.22,.58])))
+        opts=[dict(code=k,odds=v,market_prob=.60,model_prob=.59) for k,v in zip("HDA",[4,3,1.68])]
+        same=dict(cohorts=dict(all=dict(n=40,rates=[.2,.24,.56])))
         m=dict(analysis=dict(pools=dict(HAD=opts)),away_team="乙",goal_line=1,
                fusion=dict(same_odds_detail=same))
-        self.assertEqual(radar(m)["trap_score"],28)
-        m["analysis"]["pools"]["HHAD"]=[dict(code="D",model_prob=.245)]
+        # 4.0% 5Y gap (>=3.5%) -> 20 points (MEDIUM); 1-goal HHAD draw alone must NOT add fake wolf-crying points
+        self.assertEqual(radar(m)["trap_score"],20)
+        self.assertEqual(radar(m)["level"],"MEDIUM")
+        m["analysis"]["pools"]["HHAD"]=[dict(code="D",model_prob=.27)]
+        self.assertEqual(radar(m)["trap_score"],20)
+        # Severe 6.0% 5Y gap (30) + weak Elo <65 (25) -> 55 points (HIGH)
+        same["cohorts"]["all"]["rates"]=[.2,.26,.54]
+        m["fusion"]["strength_detail"]=dict(available=True,away_elo=1530,home_elo=1500)
         self.assertEqual(radar(m)["level"],"HIGH")
-        same["cohorts"]["all"]["n"]=29
+        same["cohorts"]["all"]["n"]=39
+        m["fusion"]["strength_detail"]=dict(available=False)
         self.assertEqual(radar(m)["level"],"LOW")
-        opts[2]["odds"]=1.69
+        opts[2]["odds"]=1.73
         self.assertIsNone(radar(m))
 
     def test_cover_and_anchor_exclusions(self):
@@ -192,7 +199,13 @@ class Workspace(unittest.TestCase):
         for st in ['Closed','Postponed','']:
             with self.assertRaises(ValueError):o.observe(dict(self.r,matchStatus=st),datetime.now(TZ),[],[],{},False)
         with self.assertRaises(ValueError):o.observe(self.r,o.kickoff(self.r),[],[],{},False)
-        self.r['poolList']=[x for x in self.r['poolList'] if x['poolCode']!='HAD']
+        # HHAD-only deep-handicap fixtures (e.g. Porto -2) are valid; missing BOTH HAD and HHAD must fail
+        hhad_only=dict(self.r,had={},poolList=[x for x in self.r['poolList'] if x['poolCode']!='HAD'])
+        res_hh,_=o.observe(hhad_only,datetime.now(TZ),[],[],{},False)
+        self.assertTrue(res_hh['review']['hhad_only'])
+        self.assertEqual(res_hh['analysis']['pools']['HAD'],[])
+        self.assertEqual(len(res_hh['analysis']['pools']['HHAD']),3)
+        self.r['poolList']=[x for x in self.r['poolList'] if x['poolCode'] not in ('HAD','HHAD')]
         with self.assertRaises(ValueError):o.observe(self.r,datetime.now(TZ),[],[],{},False)
     def test_evidence(self):
         t=datetime.now(TZ)
@@ -391,13 +404,18 @@ class Workspace(unittest.TestCase):
         self.assertEqual(off['meta']['dates'], [day_off])
         self.assertIsNone(off['decision']['days'][day_off]['pick'])
         self.assertEqual(off['decision']['stats']['days'],0)
-        # Fresh online snapshot with high-confidence favorite records daily_first once
+        # Fresh online snapshot with clean un-flagged favorite records daily_first once
         self.s.session.get.side_effect=None
         t_now=datetime.now(TZ)
         upd=(t_now-timedelta(hours=1))
-        self.r['had']=dict(self.r['had'],h='1.30',d='4.80',a='8.00',
-                           updateDate=upd.strftime('%Y-%m-%d'),updateTime=upd.strftime('%H:%M:%S'))
-        on=self.c.get('/api/dashboard?refresh=1').json
+        self.r=_synthetic_fixture()
+        self.r['matchDate']=self.r['businessDate']=(t_now.date()+timedelta(days=2)).isoformat()
+        for pool in ('had','hhad','ttg','crs','hafu'):
+            self.r[pool]=dict(self.r[pool],updateDate=upd.strftime('%Y-%m-%d'),updateTime=upd.strftime('%H:%M:%S'))
+        self.r['had']=dict(self.r['had'],h='1.30',d='4.80',a='8.00')
+        self.s.session.get.return_value.json.return_value=dict(success=True,value=dict(matchInfoList=[dict(subMatchList=[self.r])]))
+        with patch.object(hdb,'HISTORY_DB',self.dir/'no_hist5y.sqlite3'):
+            on=self.c.get('/api/dashboard?refresh=1').json
         day=self.r['businessDate']
         d1=on['decision']['days'][day]
         self.assertIsNotNone(d1['pick'])
