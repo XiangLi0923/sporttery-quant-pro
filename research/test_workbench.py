@@ -353,14 +353,42 @@ class Workspace(unittest.TestCase):
                               row(21,[.60,.25,.15],[.60,.25,.15],pb=[.55,.25,.20])])
         self.assertEqual(out2['calls']['main'],[20,0])
         self.assertEqual(out2['calls']['shadow'],[21,0])
+    def _cache_offline_match(self, finished=False):
+        # Keep this case independent of the dates in the developer's real calendar.
+        r = _synthetic_fixture()
+        age = timedelta(days=3) if finished else timedelta(minutes=5)
+        captured = datetime.now(TZ) - age
+        r['matchDate'] = r['businessDate'] = (captured.date() + timedelta(days=1)).isoformat()
+        for pool in ('had', 'hhad', 'ttg', 'crs', 'hafu'):
+            r[pool].update(updateDate=captured.date().isoformat(), updateTime=captured.strftime('%H:%M:%S'))
+        feed = dict(matchInfoList=[dict(subMatchList=[r])])
+        with closing(o.connect()) as cx, cx:
+            cx.execute('INSERT INTO feeds(at,body) VALUES(?,?)',
+                       (captured.isoformat(timespec='seconds'), json.dumps(feed)))
+        self.s.session.get.side_effect = TimeoutError
+        return r
+
+    def test_offline_finished_calendar_has_no_recommendations(self):
+        self._cache_offline_match(finished=True)
+        off = self.c.get('/api/dashboard').json
+        self.assertEqual(off['meta']['status'], '离线')
+        self.assertEqual(off['matches'], [])
+        self.assertEqual(off['meta']['dates'], [])
+        self.assertEqual(off['decision']['days'], {})
+        self.assertEqual(off['decision']['weekend_combos'], [])
+        self.assertEqual(off['decision']['stats']['days'], 0)
+        self.assertEqual(off['meta']['archived'], 0)
+
     def test_daily_first_and_tally(self):
         # Empty DB archive call must not fail before daily_first table exists
         ar0=self.c.get('/api/archive').json
         self.assertEqual(ar0['daily_stats']['days'],0)
         # Offline snapshot blocks pick and does not write daily_first
-        self.s.session.get.side_effect=TimeoutError
+        cached = self._cache_offline_match()
         off=self.c.get('/api/dashboard').json
-        day_off=off['meta']['dates'][0]
+        day_off = cached['businessDate']
+        self.assertEqual(off['meta']['status'], '离线')
+        self.assertEqual(off['meta']['dates'], [day_off])
         self.assertIsNone(off['decision']['days'][day_off]['pick'])
         self.assertEqual(off['decision']['stats']['days'],0)
         # Fresh online snapshot with high-confidence favorite records daily_first once

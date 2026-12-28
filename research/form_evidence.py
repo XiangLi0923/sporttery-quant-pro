@@ -60,11 +60,14 @@ def performance(summary, team_id):
                 scored_penalties=count)
 
 
+def legacy_feature(ft):
+    """Reproduce the pre-fix input order with the corrected reader, for audits only."""
+    return dict(ft, eachHomeAway=ft.get('last'), eachSameHomeAway=ft.get('eachHomeAway'),
+                last=ft.get('sameHomeAway'), sameHomeAway=ft.get('eachSameHomeAway'))
+
+
 def compare_inputs(feature):
-    """Run corrected field assignments through the unmodified formula, offline."""
+    """Return (pre-fix, corrected) without modifying the archived input."""
     from backend.quant_engine import _extract_fundamental_signals
-    ft = feature['feature']
-    fixed = dict(ft, last=ft['eachHomeAway'],eachHomeAway=ft['eachSameHomeAway'],
-                 sameHomeAway=ft['last'],eachSameHomeAway=ft['sameHomeAway'])
-    return (_extract_fundamental_signals(feature),
-            _extract_fundamental_signals(dict(feature,feature=fixed)))
+    old = dict(feature, feature=legacy_feature(feature.get('feature') or {}))
+    return _extract_fundamental_signals(old), _extract_fundamental_signals(feature)

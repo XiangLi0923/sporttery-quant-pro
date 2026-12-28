@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from .form_records import form_records
 from .intel_fetcher import compute_external_odds_metrics
 from .sporttery_client import ALL_CRS_KEYS, HAFU_KEYS, TTG_KEYS
 
@@ -284,22 +285,19 @@ def _extract_fundamental_signals(match: Dict[str, Any], home_adv: float = 1.12) 
         lam_a_stat = 1.18
 
     # 2. Recent form (last 10 overall), home/away form, H2H
-    last = feat.get("last") or {}
-    eha = feat.get("eachHomeAway") or {}
-    sha = feat.get("sameHomeAway") or {}
-    esha = feat.get("eachSameHomeAway") or {}
+    records = form_records(feat)
 
     def _ratio_diff(block: Dict[str, Any]) -> Optional[float]:
         hr = _f(block.get("homeScoreRatio"))
         ar = _f(block.get("awayScoreRatio"))
-        if hr is None or ar is None:
+        if hr is None or ar is None or not (0 <= hr <= 100 and 0 <= ar <= 100):
             return None
         return (hr - ar) / 100.0  # in [-1, 1]
 
-    diff_last = _ratio_diff(last)
-    diff_ha = _ratio_diff(eha)
-    diff_h2h = _ratio_diff(sha)
-    diff_same_h2h = _ratio_diff(esha)
+    diff_last = _ratio_diff(records["overall"])
+    diff_ha = _ratio_diff(records["venue"])
+    diff_h2h = _ratio_diff(records["meetings"])
+    diff_same_h2h = _ratio_diff(records["venue_meetings"])
 
     # 3. Standings table points-per-game & rank diff
     h_rank = match.get("home_rank")

@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import history_db as hdb
+from .form_records import form_records
 from .injury_impact import injury_impact
 from .sporttery_client import BASE_URL, SportteryClient
 from research.collect import ROOT, STUDY, TZ, now
@@ -305,14 +306,29 @@ def build_fundamentals_view(
     g_avg = feat.get("goalAvg") or {}
     l_avg = feat.get("lossGoalAvg") or {}
 
-    def _fmt_block(blk: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-        if not isinstance(blk, dict) or not blk.get("totalLegCnt"):
+    records = form_records(feat)
+
+    def _fmt_block(blk: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        if not blk.get("totalLegCnt"):
+            return None
+        n = int(blk["totalLegCnt"])
+        # Do not invent zero losses or award radar points for a partial row.
+        def wdl(side):
+            values = [str(blk.get(side + key)) for key in
+                      ("WinGoalMatchCnt", "DrawMatchCnt", "LossGoalMatchCnt")]
+            if not all(v.isdecimal() for v in values):
+                return None
+            counts = tuple(map(int, values))
+            return counts if sum(counts) == n else None
+
+        home, away = wdl("home"), wdl("away")
+        if home is None or away is None:
             return None
         return {
-            "n": int(blk.get("totalLegCnt") or 0),
-            "home_unbeaten": (int(blk["homeWinGoalMatchCnt"]) + int(blk["homeDrawMatchCnt"])) / int(blk["totalLegCnt"]) if all(blk.get(k) is not None for k in ("homeWinGoalMatchCnt", "homeDrawMatchCnt")) and int(blk["totalLegCnt"]) > 0 else None,
-            "home_wdl": f"{blk.get('homeWinGoalMatchCnt',0)}胜{blk.get('homeDrawMatchCnt',0)}平{blk.get('homeLossGoalMatchCnt',0)}负",
-            "away_wdl": f"{blk.get('awayWinGoalMatchCnt',0)}胜{blk.get('awayDrawMatchCnt',0)}平{blk.get('awayLossGoalMatchCnt',0)}负",
+            "n": n,
+            "home_unbeaten": (home[0] + home[1]) / n,
+            "home_wdl": "{}胜{}平{}负".format(*home),
+            "away_wdl": "{}胜{}平{}负".format(*away),
             "home_ratio": str(blk.get("homeScoreRatio") or ""),
             "away_ratio": str(blk.get("awayScoreRatio") or ""),
         }
@@ -339,9 +355,9 @@ def build_fundamentals_view(
             "away_ga": l_avg.get("awayLossGoalAvgCnt"),
         },
         "records": {
-            "last10": _fmt_block(feat.get("last")),
-            "venue10": _fmt_block(feat.get("eachHomeAway")),
-            "h2h": _fmt_block(feat.get("sameHomeAway")),
+            "last10": _fmt_block(records["overall"]),
+            "venue10": _fmt_block(records["venue"]),
+            "h2h": _fmt_block(records["venue_meetings"]),
         },
         "odds_track": {
             "ticks": len(oh_had),
