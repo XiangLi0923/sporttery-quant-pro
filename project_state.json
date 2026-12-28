@@ -14,11 +14,11 @@
     "local_server": "http://127.0.0.1:5058/"
   },
   "data_status": {
-    "archive_5y_total": 21651,
-    "archive_5y_completed_had": 20515,
+    "archive_5y_total": 21671,
+    "archive_5y_completed_had": 20534,
     "leagues_covered": 77,
-    "last_midday_sync": "2026-12-26T19:54:01+08:00",
-    "active_matches_synced": 26
+    "last_midday_sync": "2026-12-28T16:47:53+08:00",
+    "active_matches_synced": 4
   },
   "match_review_20261226_2030": {
     "status": "OFFICIAL_CONFIRMED",
@@ -73,11 +73,13 @@
     "scheduled_local_times": ["2026-12-27T01:10:00+08:00", "2026-12-27T03:40:00+08:00", "2026-12-27T06:40:00+08:00"]
   },
   "sunday_review_20261227": {
-    "status": "OFFICIAL_CONFIRMED_PEER_REVIEWED_LOCAL",
+    "status": "LIVE_DEPLOYED_PEER_REVIEWED",
     "base_version": "v4.1.0",
     "local_revision": "36165a9",
-    "production_changed": false,
-    "push_approved_for_revision": false,
+    "production_changed": true,
+    "push_approved_for_revision": true,
+    "render_deploy_id": 8898640665,
+    "render_deployed_commit": "b9c67c9",
     "report": "reports/周日终检与近况修正-2026-12-28.md",
     "detail": "reports/sunday-20261227-final.json",
     "command": "python -B -m research.sunday_review",
@@ -93,7 +95,7 @@
     "review_rows": {"added": 214, "second_run": 0, "sunday_verified": 310},
     "local_archive_at_review": {"total": 21671, "completed_with_had": 20534, "sunday_replay_corpus": 20516},
     "verification": "29 份原档共 1566 项概率复现。修正后 23 场首选变化 0/115，周六015 预警分 50→72，等级未变。79 项单测和隔离账本通过。完整浏览器脚本未通过，独立双尺寸战绩检查通过。",
-    "pending": "Antigravity 已完成四组战绩、20516 场临时历史库截点及 ≤1.68 低赔对照红队复核（PASS）。周一002(@1.47, 22 LOW) 为待赛自然未报警对照；browser.cjs 需动态未来日期离线夹具或 page.clock。待负责人决定是否推送 385977a+36165a9 及启动下一轮算法规格。"
+    "pending": "385977a(Night Stadium UI) + 36165a9(四组战绩纠错) 已推送上线 Render (Deploy 8898640665, commit b9c67c9) 并完成五年库 20534 场热同步。待周一001/002 完赛后启动下一轮算法规格设计。"
   },
   "form_evidence_20261227": {
     "commit": "64466ef",
@@ -101,7 +103,7 @@
     "report": "reports/五场判断复原-2026-12-27.md",
     "evidence": "reports/五场逐场底表-2026-12-27.md",
     "check": "10 队排名积分、20 组近况与主客战绩交叉验证。67 项测试通过。",
-    "pending": "2026-12-28 已在本地修正（36165a9），并经 Antigravity 独立复核通过。未获批准前不推送线上。"
+    "pending": "2026-12-28 已通过 36165a9 修正并经负责人批准推送上线 Render (Deploy 8898640665)。"
   },
   "reverse_seven_20261227": {
     "commit": "033891e",
@@ -179,7 +181,7 @@
     "assigned_to": "Weekend Black-Box Observation (Next algorithm candidate: TTG/league-tempo conditioned 5Y same-odds after 2026-12-28 settlement)",
     "red_team_reviewer": "Antigravity (Gemini)",
     "push_approved": true,
-    "implementation_commit": "cd72af7"
+    "implementation_commit": "b9c67c9"
   },
   "roadmap_v4_backlog": [
     {
@@ -214,6 +216,12 @@
     }
   ],
   "last_handoff": {
+    "timestamp": "2026-12-28T16:48:30+08:00",
+    "from_agent": "Antigravity (Gemini)",
+    "to_agent": "Owner live check / Monday post-match settlement",
+    "summary": "获负责人『推上』批准，已将 Night Stadium UI 改版(385977a) + 四组战绩口径纠错(36165a9) 推送至 GitHub (b9c67c9)，Render Deploy 8898640665 构建成功，随即完成五年库(20534场)与实时在售赛程热同步(/healthz?detail=1 实测 ok=true)。本回执仅本地记账避免触发免费容器二次重启清空缓存。"
+  },
+  "previous_handoff_20261228_1643": {
     "timestamp": "2026-12-28T16:43:30+08:00",
     "from_agent": "Antigravity (Gemini)",
     "to_agent": "Owner decision / Codex",
