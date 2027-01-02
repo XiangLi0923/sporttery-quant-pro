@@ -61,12 +61,14 @@ def radar(match):
         flag(18, "多源融合概率显著低于盘口预期")
 
     # v5.0 External Intelligence Risk Signals (bounded & additive)
+    # Note: Sporttery 14% vig naturally compresses favorite odds ~3.5-4.5% vs 5% vig international books;
+    # require >= 6.0% gap so only genuine cross-market fading triggers a trap warning.
     ext = match.get("external") or {}
     ext_had = (ext.get("ext_odds") or {}).get("p_ext_had")
     if isinstance(ext_had, list) and len(ext_had) == 3:
         ext_fav_p = float(ext_had[0 if side == "home" else 2])
-        if fav.get("market_prob") and (float(fav["market_prob"]) - ext_fav_p) >= .035:
-            flag(12, f"外盘胜率 {ext_fav_p:.1%} 低于体彩 {fav['market_prob']:.1%}（外盘看淡）")
+        if fav.get("market_prob") and (float(fav["market_prob"]) - ext_fav_p) >= .060:
+            flag(12, f"外盘胜率 {ext_fav_p:.1%} 显著低于体彩 {fav['market_prob']:.1%}（外盘看淡）")
 
     fat = ext.get("fatigue") or {}
     if fat.get("available") and fat.get("fatigued_side") == fav["code"]:
