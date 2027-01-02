@@ -317,6 +317,18 @@ def enrich_match_with_fusion(
         w_st = round(0.10 * rel_str, 4)
         lh_f = (1.0 - w_st) * lh_orig + w_st * float(st.get("lam_h") or lh_orig)
         la_f = (1.0 - w_st) * la_orig + w_st * float(st.get("lam_a") or la_orig)
+        ext = m.get("external") or {}
+        ext_mu = (ext.get("ext_odds") or {}).get("ext_mu_total")
+        xg_mu = (ext.get("xg_proxy") or {}).get("mu_xg")
+        wx_mult = float((ext.get("weather") or {}).get("mult") or 1.0)
+        if ext_mu or xg_mu or abs(wx_mult - 1.0) > 1e-4:
+            cur_tot = max(0.5, lh_f + la_f)
+            w_ou = 0.25 if ext_mu else 0.0
+            w_xg = 0.10 if xg_mu else 0.0
+            tgt_tot = ((1.0 - w_ou - w_xg) * cur_tot + w_ou * float(ext_mu or cur_tot) + w_xg * float(xg_mu or cur_tot)) * wx_mult
+            tgt_tot = max(1.35, min(5.40, tgt_tot))
+            scale_g = tgt_tot / cur_tot
+            lh_f, la_f = lh_f * scale_g, la_f * scale_g
         fundamentals = m.get("fundamentals") or {}
         impact = fundamentals.get("injuries") or {}
         dh, da = adjustments(impact, cfg.get("w_starter_inj", 1.))
@@ -371,7 +383,7 @@ def enrich_match_with_fusion(
         review["uncertainty"] = 1.0 - max(hhad_dc_f.values())
         eff_w = {"market": round(0.78 * (1.0 - w_st), 4), "same_odds": 0.0, "strength_5y": w_st, "aux_surface": round(1.0 - w_st - 0.78 * (1.0 - w_st), 4)}
         m["fusion"] = {
-            "version": "v4.2.0",
+            "version": "v5.0.0",
             "hhad_only": True,
             "implied_had": {k: round(implied_had[k], 4) for k in "HDA"},
             "injury_adjustment": {"available": bool(impact.get("available")), "home": dh, "away": da},
@@ -477,12 +489,52 @@ def enrich_match_with_fusion(
         temp=float(alloc_spec.get("temp", 1.0)),
     )
 
+    # v5.0 Bounded External Multi-Source Gating (100% no-op when external intel unavailable)
+    ext = m.get("external") or {}
+    ext_odds = ext.get("ext_odds") or {}
+    ext_had = ext_odds.get("p_ext_had")
+    w_ext_used = 0.0
+    if isinstance(ext_had, list) and len(ext_had) == 3 and abs(sum(ext_had) - 1.0) < 0.05:
+        w_ext_used = 0.22 if ext_odds.get("has_pinnacle") else 0.16
+        fused_had = [(1.0 - w_ext_used) * fused_had[i] + w_ext_used * float(ext_had[i]) for i in range(3)]
+
+    # Bounded fatigue & s-xG luck micro-adjustments (capped +/-0.020 each, +/-0.030 total)
+    fat = ext.get("fatigue") or {}
+    xg_blk = ext.get("xg_proxy") or {}
+    had_shift_h = 0.0
+    if fat.get("available") and fat.get("fatigued_side") in ("H", "A"):
+        h_r = fat.get("home_rest_days")
+        a_r = fat.get("away_rest_days")
+        if h_r is not None and a_r is not None:
+            if fat["fatigued_side"] == "H" and h_r <= 3 and (a_r - h_r) >= 2:
+                had_shift_h -= 0.018
+            elif fat["fatigued_side"] == "A" and a_r <= 3 and (h_r - a_r) >= 2:
+                had_shift_h += 0.018
+    if xg_blk.get("available") and xg_blk.get("home") and xg_blk.get("away"):
+        hx, ax = xg_blk["home"], xg_blk["away"]
+        xg_net_diff = float(hx.get("xg_net", 0.0)) - float(ax.get("xg_net", 0.0))
+        raw_net_diff = (float(hx.get("gf", 0.0)) - float(hx.get("ga", 0.0))) - (float(ax.get("gf", 0.0)) - float(ax.get("ga", 0.0)))
+        delta_q = xg_net_diff - raw_net_diff
+        if abs(delta_q) >= 0.45:
+            had_shift_h += max(-0.020, min(0.020, delta_q * 0.015))
+    had_shift_h = max(-0.030, min(0.030, had_shift_h))
+    if abs(had_shift_h) > 1e-6:
+        fused_had = [
+            max(0.02, fused_had[0] + had_shift_h),
+            max(0.02, fused_had[1]),
+            max(0.02, fused_had[2] - had_shift_h),
+        ]
+        s_fh = sum(fused_had) or 1.0
+        fused_had = [x / s_fh for x in fused_had]
+
     probs_block["fusion"] = {"HAD": fused_had}
     probs_block["same_odds"] = {"HAD": p_same_shrunk}
+    if isinstance(ext_had, list) and len(ext_had) == 3:
+        probs_block["external_odds"] = {"HAD": [float(x) for x in ext_had]}
     if st.get("available"):
         probs_block["strength_5y"] = {"HAD": p_str}
 
-    # Propagate 5-year fusion into expected goals & 5-pool option probabilities/EVs
+    # Propagate 5-year fusion + v5.0 four-dimensional goal resonance (Sporttery 65% + Ext O/U 25% + s-xG 10%) * weather
     analysis = m.get("analysis") or {}
     mu_orig = float(analysis.get("lambda_home", 1.38)) + float(analysis.get("lambda_away", 1.18))
     mu_same = float(so.get("emp_total_goals") or mu_orig) if so.get("available") else mu_orig
@@ -492,6 +544,18 @@ def enrich_match_with_fusion(
         + eff_w["same_odds"] * mu_same
         + eff_w["strength_5y"] * mu_str
     )
+    ext_mu = ext_odds.get("ext_mu_total")
+    xg_mu = xg_blk.get("mu_xg") if xg_blk.get("available") else None
+    wx_mult = float((ext.get("weather") or {}).get("mult") or 1.0)
+    if ext_mu or xg_mu or abs(wx_mult - 1.0) > 1e-4:
+        w_ou = 0.25 if ext_mu else 0.0
+        w_xg = 0.10 if xg_mu else 0.0
+        mu_fused = (
+            (1.0 - w_ou - w_xg) * mu_fused
+            + w_ou * float(ext_mu or mu_fused)
+            + w_xg * float(xg_mu or mu_fused)
+        ) * wx_mult
+        mu_fused = max(1.35, min(5.20, mu_fused))
     rho = float(cfg.get("dc_rho", -0.08))
     ht_share = float(cfg.get("ht_goal_share", 0.44))
     fused_had_map = {"H": fused_had[0], "D": fused_had[1], "A": fused_had[2]}
@@ -583,7 +647,14 @@ def enrich_match_with_fusion(
     review["uncertainty"] = 1.0 - max(fused_had)
 
     m["fusion"] = {
-        "version": "v4.0.0",
+        "version": "v5.0.0",
+        "external_blend": {
+            "w_ext_had": w_ext_used,
+            "had_shift_h": round(had_shift_h, 4),
+            "ext_mu_total": ext_mu,
+            "xg_mu": xg_mu,
+            "weather_mult": wx_mult,
+        },
         "injury_adjustment": {"available": bool(impact.get("available")), "home": dh, "away": da},
         "hhad_weights": hh_weights, "hhad_market": anchor_hh,
         "btts_index": index, "lambda3": shared,

@@ -315,3 +315,17 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
   - `study-20261225/*.json` 共 31 份封存文件拼接 SHA-256 仍为 `d58c7c6fd7e2523e244b20c4b3c60af37f1bc464f1746548eafbcfba7d1fb280`；
   - Playwright Edge 双尺寸（`1366×900` & `390×844`）端到端实测：`v4.3.0` 双核总进球英雄区、一键单关双选、4 注 8 元 `ttg_2x1` 组合载入及全部 7 视图 `0` 横溢、`errors=[]`。
 - **下一棒建议**：请 Codex 复核 `v4.3.0` 的 `ttg_picks` 与 `evaluate_ticket` 预警分支，并在本周末 45 场完赛后按 `v4.3.0` 赛前留档做独立对账。
+
+## [2027-01-02T16:45:00+08:00] M5.0-EXTERNAL-INTEL-AND-BUILDER · `v5.0.0` 四维外盘多源情报 + 临场首发/天气/疲劳 + s-xG + 以小博大智能配单器上线
+- **授权与规格**：负责人明确指示「四个方向全要，你来决定内置逻辑顺序和权重」。冻结 [docs/SPEC_V5_0_MULTI_SOURCE_PRO.md](docs/SPEC_V5_0_MULTI_SOURCE_PRO.md)，新增 `backend/external_intel.py`、`backend/parlay_builder.py`、`research/test_v50_external_intel.py`，升级版本至 `v5.0.0`（`daily-5.0.0`，SW 缓存 `sporttery-pitch-v5.0.0`）。
+- **五层内置逻辑与权重**：
+  1. **外盘多源采集（0 元无 Key 即用 + 可选 `THE_ODDS_API_KEY` Pinnacle 升级）**：并行拉取 ESPN 欧亚盘/大小球/临场 11 人首发/近 3 场射门统计（Opta 口径校准 `0.21*non_pk_sot + 0.035*off + 0.02*blk + 0.76*pk`）+ Open-Meteo 球场开球整点天气（按联赛国家代码精准地理编码防跨国同名误匹配）+ 本地 5 年库/ESPN 赛程休息天数。实盘 44/44 场全覆盖（`ext_odds=44, xg_proxy=44, weather=44, fatigue=44`），SQLite 缓存热读 `4.4ms`。
+  2. **有界门控融合权重（`backend/fusion.py`）**：离线或无外源时 100% 退化为原结果（封存档零漂移）；有外盘时外盘去水 `HAD` 占 `16%`（有 Pinnacle `22%`），疲劳与 `s-xG` 运气残差微调封顶 `±3%`；王牌总进球期望 `μ_total` 实行 **体彩盘 65% + 外盘大小球隐含均值 25% + s-xG 火力均值 10%** 再乘 **天气系数（1.00 / 0.95 / 0.90）** 四维共振。
+  3. **避雷雷达增强（`backend/trap_radar.py`）**：新增外盘看淡（`+12`）、魔鬼赛程疲劳（`+10`）、射门质量虚高泡沫（`+10`）。
+  4. **以小博大智能配单器（`backend/parlay_builder.py`、`backend/optimizer.py`、`app.py`、`static/daily.js`、`static/app.js`）**：扩展官方容错 `5x6 / 6x7`，自动剔除 `<1.25` 极低赔、高危正路与一球卡盘，生成 5 串 1（双核 8 元 / 纯单 2 元）、6 串 1、容错 4 串 5 / 5 串 6 并支持首页一键装入选单计算器；`static/research.js` 单场证据页新增外盘+天气+疲劳+s-xG+临场首发全览；`backend/relay.py` 随快照同步外源情报至 Render。
+- **实测结果**：
+  - `python -B -m unittest research.test_v50_external_intel research.test_v43_ttg_tempo ... research.test_relay` → **`Ran 94 tests in 7.446s, OK`**；
+  - `python -B -m research.ui_ledger` → **`ledger UI: 6 entries, balance 92.83, reimport +0, simulation empty`**；
+  - `study-20261225/*.json` 共 31 份封存文件拼接 SHA-256 仍为 `d58c7c6fd7e2523e244b20c4b3c60af37f1bc464f1746548eafbcfba7d1fb280`；
+  - Playwright Edge 无头浏览器（`1366×900` & `390×844`）全 7 视图 E2E 实测：`v5.0.0` 首页零黑话、总进球四维标签、智能配单器一键载入计算器、单场证据 `.ext-intel-box` 全部正常，0 溢出、`errors=[]`。
+- **下一棒建议**：请 Codex 复核 `external_intel.py` 缓存隔离与 `fusion.py` 有界权重实现，并在本周末 44 场完赛后按 `CLV` 外盘错价与四维总进球做实盘样本外统计。

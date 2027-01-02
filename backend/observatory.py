@@ -6,11 +6,11 @@ from collections import defaultdict
 from urllib.parse import urlsplit
 from pathlib import Path
 from .sporttery_client import BASE_URL,SportteryClient
-from . import fusion, history_db as hdb, enrichment
+from . import fusion, history_db as hdb, enrichment, external_intel
 from research.collect import ROOT,RAW,STUDY,read,TZ,now
 from research.protocol import KEYS,baseline,clean,stamp
 from .personal import require
-VERSION='v4.3.0'
+VERSION='v5.0.0'
 DB=Path(os.environ.get('SQ_DATA_DIR') or (ROOT/'data'))/'observations.sqlite3'
 LOCK=threading.RLock()
 CALENDAR=BASE_URL+'/getMatchCalculatorV1.qry'
@@ -191,6 +191,7 @@ def dashboard(client,config,force=False,timer=False):
             received = [datetime.fromisoformat(d["observed_at"]) for d in details_map.values()
                         if d.get("observed_at")]
             cut = max([cut] + [t for t in received if t.tzinfo and t <= datetime.now(TZ)])
+        staged=[]
         for r in rows:
             mid=r.get('matchId')
             try:
@@ -198,12 +199,23 @@ def dashboard(client,config,force=False,timer=False):
                 seen.add(mid)
                 items=[json.loads(x[0]) for x in db.execute('select body from evidence where mid=? order by id',(mid,))]
                 m,doc=observe(r,cut,past[mid],items,config,status=='离线',detail=details_map.get(mid))
+                require(kickoff(r)>datetime.now(TZ),'缓存比赛已开赛')
+                staged.append((r,m,doc))
+            except (KeyError,ValueError,TypeError,IndexError) as e:
+                problems.append([mid,str(e) if isinstance(e,ValueError) else '赛程字段异常'])
+        ext_map=external_intel.load_or_fetch_external_intel(
+            db,client,[m for _,m,_ in staged],allow_network=(status!='离线' and not relay.receiver())
+        )
+        for r,m,doc in staged:
+            mid=r.get('matchId')
+            try:
+                m['external']=ext_map.get(mid)
+                doc['external']=m['external']
                 if hdb.HISTORY_DB.exists():
                     fusion.enrich_match_with_fusion(m,r.get('leagueId') or 0,cut.date().isoformat(),config,reconcile_hhad=True)
                     doc['fusion']=m.get('fusion')
                     doc['review']=m['review']
                     doc['analysis']=m['analysis']
-                require(kickoff(r)>datetime.now(TZ),'缓存比赛已开赛')
                 slots=[k for k,t in deadlines(r).items() if 0<=(t-cut).total_seconds()<=60 and datetime.now(TZ)<=t]
                 slot=slots[0] if slots else 'manual'
                 if status!='离线' and (not timer or slots):

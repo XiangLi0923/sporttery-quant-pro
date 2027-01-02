@@ -163,6 +163,36 @@ function fixtures(){
  `}
  <p class="muted">融合模型首位以外的概率合计 ${pct(r.uncertainty)}。历史同赔与战力仅修正定价系统偏差，不保证单场盈亏。</p>
  ${fusionHtml}
+ ${(() => {
+   const ext = m.external;
+   if (!ext || (!ext.available && !ext.fatigue?.available)) return "";
+   const eo = ext.ext_odds || {};
+   const clv = ext.clv || {};
+   const xg = ext.xg_proxy || {};
+   const wx = ext.weather || {};
+   const fat = ext.fatigue || {};
+   const lu = ext.lineup || {};
+   const rows = [];
+   if (eo.available) {
+     const hadTxt = eo.p_ext_had ? `主${pct(eo.p_ext_had[0])} / 平${pct(eo.p_ext_had[1])} / 客${pct(eo.p_ext_had[2])}` : "—";
+     const ouTxt = eo.over_under != null ? `大小球 ${eo.over_under}（隐含 ${eo.ext_mu_total ?? "—"} 球）` : "";
+     const clvTxt = clv.available && clv.best_code ? `最佳跨市错价 ${clv.best_code}: ${(clv.best_edge >= 0 ? "+" : "")}${pct(clv.best_edge)}` : "";
+     rows.push(`<div><b>外盘参照（${esc(eo.provider || "外盘")}）</b>：${hadTxt}${ouTxt ? " · " + ouTxt : ""}${clvTxt ? " · " + clvTxt : ""}</div>`);
+   }
+   if (xg.available && xg.home && xg.away) {
+     rows.push(`<div><b>近3场射门质量 s-xG</b>：主 ${xg.home.xg_for}/${xg.home.xg_against}（运气差 ${xg.home.luck_total >= 0 ? "+" : ""}${xg.home.luck_total}） vs 客 ${xg.away.xg_for}/${xg.away.xg_against}（运气差 ${xg.away.luck_total >= 0 ? "+" : ""}${xg.away.luck_total}） · 预期合球 ${xg.mu_xg}</div>`);
+   }
+   if (fat.available) {
+     rows.push(`<div><b>赛程体能</b>：主休 ${fat.home_rest_days ?? "—"} 天（14天${fat.home_games_14d}场） vs 客休 ${fat.away_rest_days ?? "—"} 天（14天${fat.away_games_14d}场）${fat.summary ? " · " + esc(fat.summary) : ""}</div>`);
+   }
+   if (wx.available) {
+     rows.push(`<div><b>开球天气（${esc(wx.city || "")}）</b>：${wx.temp_c ?? "—"}°C · 降水 ${wx.precip_mm}mm/h · 风速 ${wx.wind_kmh}km/h · ${esc(wx.label || "")}（进球系数 ×${wx.mult}）</div>`);
+   }
+   if (lu.confirmed) {
+     rows.push(`<div><b>官方临场首发</b>：主(${esc(lu.home_formation || "11人")}) ${esc((lu.home_starters || []).slice(0, 6).join("、"))}… ｜ 客(${esc(lu.away_formation || "11人")}) ${esc((lu.away_starters || []).slice(0, 6).join("、"))}…</div>`);
+   }
+   return rows.length ? `<div class="ext-intel-box"><h3>多源外盘与临场情报（v5.0）</h3>${rows.join("")}</div>` : "";
+ })()}
  ${fundHtml}
  <details><summary>净胜球、总进球与三项让球概率明细</summary>
  ${more("NET",["≤−3","−2","−1","0","+1","+2","≥+3"])}<small>市场净胜球用比分近似，胜负其他分别归入两端。</small>

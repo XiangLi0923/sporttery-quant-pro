@@ -62,6 +62,13 @@ function injuryHint(m){
 function highlight(m,index){
   const points=[injuryHint(m)];
   if(m.home_rank && m.away_rank)points.push(`排名 主${esc(m.home_rank)} / 客${esc(m.away_rank)}`);
+  const ext=m.external||{};
+  if(Number.isInteger(index) && ext.ext_odds?.p_ext_had?.[index]){
+    points.push(`外盘参考 ${pct(ext.ext_odds.p_ext_had[index],0)}`);
+  }
+  if(ext.fatigue?.summary)points.push(esc(ext.fatigue.summary));
+  if(ext.weather?.available && ["MODERATE","SEVERE"].includes(ext.weather.severity))points.push(esc(ext.weather.label));
+  if(ext.lineup?.confirmed)points.push("临场首发已出");
   const all=m.fusion?.same_odds_detail?.cohorts?.all;
   if(all?.n>=25 && Number.isFinite(all.rates?.[index])){
     points.push(`体彩历史同赔 ${all.n} 场，${outcomes[index]}占 ${pct(all.rates[index],0)}`);
@@ -84,9 +91,11 @@ function ttgPicksBlock(items){
   if(!items || !items.length)return "";
   const cards=items.map(it=>{
     const opts=it.legs.map(o=>`${esc(o.label)} ${price(o.odds)}`).join(" + ");
+    const chips=(it.intel_tags||[]).map(t=>`<span class="intel-chip">${esc(t)}</span>`).join("");
     return `<div class="ttg-hero-item">
       <div><small>王牌总进球双选 · ${esc(it.match_num)} ${esc(it.league)} ${esc(it.kickoff)}${it.single_allowed?' <span class="single-badge">单关</span>':""} <span class="stance-pill stance-good">${esc(it.rhythm)}</span></small>
         <h3>${esc(it.home_team)} vs ${esc(it.away_team)} · <span>${opts}</span></h3>
+        ${chips?`<div class="intel-chips">${chips}</div>`:""}
       </div>
       <div><b>两档合中 ${pct(it.top2_prob)} · 落空 ${missPct(it.top2_prob)}</b>
         <div class="pick-meter" aria-hidden="true"><span style="width:${pct(it.top2_prob)}"></span></div>
@@ -95,7 +104,7 @@ function ttgPicksBlock(items){
         <button class="daily-link" data-focus="${it.match_id}">后台依据 ↗</button></div>
     </div>`;
   }).join("");
-  return `<div class="ttg-hero-wrap"><div class="ttg-hero-head"><strong>🎯 今日最稳总进球双选</strong><small>历史复测最抗抽水赛道 · 优先单关双选或 2串1</small></div>${cards}</div>`;
+  return `<div class="ttg-hero-wrap"><div class="ttg-hero-head"><strong>🎯 今日最稳总进球双选</strong><small>体彩盘 + 外盘大小球 + 射门火力 + 天气四维共振</small></div>${cards}</div>`;
 }
 function singleCard(group, rows=[], ttgItems=[]){
   if(!$("day").value)return "请选择一个销售日查看今日精选。";
@@ -182,6 +191,9 @@ function trapReason({reason}){
   if(reason.includes("失球"))return "近期失球较多";
   if(reason.includes("Elo"))return "热门方实力优势不明显";
   if(reason.includes("多源融合"))return "模型胜率显著低于盘口预期";
+  if(reason.includes("外盘"))return "外盘方向明显看淡热门方";
+  if(reason.includes("赛程") || reason.includes("疲劳"))return "热门方赛程密集体能偏累";
+  if(reason.includes("射门质量"))return "近期进球明显高于真实射门表现";
   return "风险原因待核实";
 }
 function alternative(m){
@@ -291,6 +303,25 @@ function pausePlans(message){
 function expiresAt(meta){
   return Date.parse(meta.last_update_time)+(meta.ttl??600)*1000;
 }
+function smartParlaySection(plans){
+  if(!plans || !plans.length)return "";
+  const cards=plans.map((p,idx)=>{
+    if(!comboReady(p))return "";
+    const legLines=p.leg_summaries.map(l=>`<li><span>${esc(l.match_num)} ${esc(l.home_team)} vs ${esc(l.away_team)}</span><b>${esc(l.label)}</b></li>`).join("");
+    const retTxt=p.min_return===p.max_return?`返 ¥${Number(p.max_return).toFixed(1)}`:`返 ¥${Number(p.min_return).toFixed(0)}~${Number(p.max_return).toFixed(0)}`;
+    const ptLbl=(p.pass_types?.[0]||"").replace("x","串");
+    return `<article class="smart-parlay-card">
+      <div class="combo-top"><h4>${esc(p.title)}</h4><span class="combo-odds">¥${Number(p.stake).toFixed(0)} · ${retTxt}</span></div>
+      <p class="muted small">${esc(p.subtitle)}</p>
+      <ul class="smart-legs">${legLines}</ul>
+      <div class="row-between small"><span>命中 ${pct(p.hit_prob,2)} · 落空 ${missPct(p.hit_prob)}</span><span>抽水回报 ${netReturn(p.expected_ev)}</span></div>
+      <button class="btn btn-ghost btn-sm" data-smart-parlay="${idx}">一键带入 ${esc(ptLbl)} 试算 →</button>
+    </article>`;
+  }).filter(Boolean).join("");
+  if(!cards)return "";
+  return `<div class="smart-parlay-wrap"><div class="smart-parlay-head"><h3>🎲 以小博大智能配单（5串1 / 6串1 / 容错保底）</h3><small>自动剔除低性价比超低赔、高危暗雷与一球卡盘 · 严格建议 2~12 元娱乐</small></div><div class="smart-parlay-grid">${cards}</div></div>`;
+}
+
 function renderDaily(){
   clearTimeout(dailyTimer);
   const dash=state.dashboard;
@@ -308,8 +339,9 @@ function renderDaily(){
   const ttgItems=decision?.ttg_picks?.[$("day").value]||[];
   $("daily").innerHTML=rows.length && decision?singleCard(group,rows,ttgItems):"暂无可用场次或单场判断。";
   const combos=(decision?.weekend_combos||[]).map(comboCard).join("");
-  $("weekendCombos").innerHTML=combos?`<p class="muted small">本期组合可跨销售日 · 各场按独立结果估算，命中不代表盈利。点对阵查看依据。</p>
-    <div class="combo-grid">${combos}</div>`:'<p class="muted">暂无符合条件的组合。</p>';
+  const smartHtml=smartParlaySection(decision?.smart_parlays||[]);
+  $("weekendCombos").innerHTML=(combos?`<p class="muted small">本期组合可跨销售日 · 各场按独立结果估算，命中不代表盈利。点对阵查看依据。</p>
+    <div class="combo-grid">${combos}</div>`:'<p class="muted">暂无符合条件的组合。</p>')+smartHtml;
   $("trapBoard").innerHTML=rows.length?trapCards(rows):"暂无在售比赛。";
   renderPools(rows);
 }
@@ -324,7 +356,13 @@ function loadPlan(button){
   const dash=state.dashboard;
   if(!dash || dash.meta.reason || dash.meta.status==="离线" || !(expiresAt(dash.meta)>Date.now()))return renderDaily();
   const c=dash.decision?.weekend_combos?.[button.dataset.loadCombo];
-  if(button.dataset.ttgPick){
+  if(button.dataset.smartParlay!==undefined){
+    const sp=dash.decision?.smart_parlays?.[button.dataset.smartParlay];
+    if(!comboReady(sp))return renderDaily();
+    state.slip=sp.legs.map(o=>({...o}));
+    state.passTypes=[...sp.pass_types];
+    $("slipTitle").value=sp.tag;
+  }else if(button.dataset.ttgPick){
     const day=$("day").value;
     const item=(dash.decision?.ttg_picks?.[day]||[]).find(x=>String(x.match_id)===button.dataset.ttgPick);
     if(!item || !item.legs?.length)return renderDaily();
@@ -369,7 +407,7 @@ for(const id of ["tab-plans","skipped"]){
   $(id).onclick=e=>{
     const button=e.target.closest("button");
     if(button?.dataset.focus)focusMatch(button.dataset.focus);
-    if(button?.matches("[data-single],[data-load-combo],[data-counter],[data-ttg-pick]"))loadPlan(button);
+    if(button?.matches("[data-single],[data-load-combo],[data-counter],[data-ttg-pick],[data-smart-parlay]"))loadPlan(button);
   };
 }
 new MutationObserver(()=>{

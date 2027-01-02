@@ -8,6 +8,7 @@ from . import observatory as obs, fusion, history_db as hdb
 from .trap_radar import radar
 from .verdict import judge_match, _side_advantages
 from .optimizer import evaluate_ticket
+from .parlay_builder import build_smart_parlays
 from .decision import choose, result, VERSION
 from research.collect import TZ, STUDY, read
 
@@ -110,6 +111,20 @@ def build_daily_ttg_picks(matches, now):
         avg_ev = round((float(top2[0]["model_prob"]) * float(top2[0]["odds"]) + float(top2[1]["model_prob"]) * float(top2[1]["odds"])) / 2.0 - 1.0, 4)
         nums = sorted(int(o["code"][1:]) for o in top2)
         pair_label = f"{nums[0]}~{nums[1]}{'+' if nums[1] == 7 else ''}球" if nums[1] == nums[0] + 1 else " / ".join(o["label"] for o in top2)
+        ext = m.get("external") or {}
+        eo = ext.get("ext_odds") or {}
+        wx = ext.get("weather") or {}
+        lu = ext.get("lineup") or {}
+        xg = ext.get("xg_proxy") or {}
+        intel_tags = []
+        if eo.get("over_under") is not None and eo.get("ext_mu_total") is not None:
+            intel_tags.append(f"外盘大小球 {eo['over_under']:g}（均值{eo['ext_mu_total']:.2f}）")
+        if xg.get("available") and xg.get("mu_xg") is not None:
+            intel_tags.append(f"近3场火力均值 {xg['mu_xg']:.2f}球")
+        if wx.get("available") and wx.get("severity") in ("MODERATE", "SEVERE"):
+            intel_tags.append(wx.get("label") or "雨风降球")
+        if lu.get("confirmed"):
+            intel_tags.append("临场首发已确认")
         by_day[m["business_date"]].append(dict(
             match_id=m["match_id"], match_num=m["match_num"], league=m["league"],
             business_date=m["business_date"], kickoff=f"{m['match_date'][5:]} {m['match_time'][:5]}",
@@ -117,6 +132,7 @@ def build_daily_ttg_picks(matches, now):
             exp_goals=round(exp_g, 2), rhythm=rhythm, pair_label=pair_label,
             single_allowed=bool(flags.get("single")), all_up=bool(flags.get("all_up")),
             top2_prob=top2_prob, miss_prob=round(1.0 - top2_prob, 4), avg_ev=avg_ev,
+            intel_tags=intel_tags,
             legs=top2,
         ))
     out = {}
@@ -296,8 +312,9 @@ def attach(data,now=None):
     fusion_spec=fusion.load_learned_spec() if fusion.WEIGHTS_FILE.exists() else None
     weekend_combos=build_weekend_combos(data['matches'],now) if (fresh and not meta.get('reason')) else []
     ttg_picks=build_daily_ttg_picks(data['matches'],now) if (fresh and not meta.get('reason')) else {}
+    smart_parlays=build_smart_parlays(data['matches'],now) if (fresh and not meta.get('reason')) else []
     data['decision']=dict(version=VERSION,days=by_day,stats=totals,evaluation=evaluation,
                           fusion_spec=fusion_spec,archive_5y=hdb.get_archive_summary(),
-                          weekend_combos=weekend_combos,ttg_picks=ttg_picks)
+                          weekend_combos=weekend_combos,ttg_picks=ttg_picks,smart_parlays=smart_parlays)
     return data
 

@@ -128,6 +128,17 @@ def dashboard():
         data["decision"]=None
     return jsonify(data)
 
+@app.get("/api/parlay-builder")
+def parlay_builder():
+    data=obs.dashboard(client,config(),False)
+    daily.attach(data)
+    target=request.args.get("date") or None
+    from backend.parlay_builder import build_smart_parlays
+    from datetime import datetime
+    from research.collect import TZ
+    plans=build_smart_parlays(data.get("matches") or [], datetime.now(TZ), target_date=target)
+    return jsonify(ok=True,date=target,plans=plans)
+
 @app.get("/favicon.ico")
 def icon():return send_from_directory(app.static_folder,"icon.svg",mimetype="image/svg+xml")
 

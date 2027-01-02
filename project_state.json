@@ -5,20 +5,21 @@
     "architect_auditor": "Antigravity (Gemini)",
     "lead_engineer": "Codex"
   },
-  "current_version": "v4.3.0",
-  "target_version": "v4.3.0",
-  "live_version": "v4.3.0",
-  "git_head_tag": "v4.3.0",
+  "current_version": "v5.0.0",
+  "target_version": "v5.0.0",
+  "live_version": "v5.0.0",
+  "git_head_tag": "v5.0.0",
   "live_endpoints": {
     "render_cloud": "https://sporttery-quant-pro.onrender.com",
     "local_server": "http://127.0.0.1:5058/"
   },
   "data_status": {
-    "archive_5y_total": 21742,
-    "archive_5y_completed_had": 20605,
+    "archive_5y_total": 21713,
+    "archive_5y_completed_had": 20576,
     "leagues_covered": 77,
-    "last_midday_sync": "2027-01-02T12:32:00+08:00",
-    "active_matches_synced": 45
+    "last_midday_sync": "2027-01-02T16:44:00+08:00",
+    "active_matches_synced": 44,
+    "external_intel_coverage": "44/44 (ext_odds + s-xG + Open-Meteo weather + local/ESPN fatigue)"
   },
   "match_review_20261226_2030": {
     "status": "OFFICIAL_CONFIRMED",
@@ -174,14 +175,14 @@
     }
   ],
   "active_milestone": {
-    "id": "M4.3-TTG-TEMPO-DUAL-CORE",
-    "title": "v4.3.0 双核最稳推荐（王牌总进球双选主推 + 明朗胜负）、大球节奏分流（≥3.2球慎反搏受让）与模拟选单一球卡盘/长串防坑提醒",
-    "spec_file": "docs/SPEC_V4_3_TTG_AND_TEMPO.md",
+    "id": "M5.0-EXTERNAL-INTEL-AND-BUILDER",
+    "title": "v5.0.0 多源外盘情报（欧亚盘/大小球/CLV错价）、Opta口径 s-xG、临场首发/疲劳/天气四维共振与以小博大智能配单器（5串1/6串1/容错5串6）",
+    "spec_file": "docs/SPEC_V5_0_MULTI_SOURCE_PRO.md",
     "status": "LIVE_DEPLOYED",
-    "assigned_to": "Weekend Live Observation (2027-01-02~04, 45 active fixtures)",
+    "assigned_to": "Weekend Live Observation (2027-01-02~04, 44 active fixtures with 100% external coverage)",
     "red_team_reviewer": "Antigravity (Gemini) × Codex",
     "push_approved": true,
-    "implementation_commit": "v4.3.0"
+    "implementation_commit": "v5.0.0"
   },
   "roadmap_v4_backlog": [
     {
@@ -216,6 +217,12 @@
     }
   ],
   "last_handoff": {
+    "timestamp": "2027-01-02T16:45:00+08:00",
+    "from_agent": "Antigravity (Gemini)",
+    "to_agent": "Owner live check / Codex peer review",
+    "summary": "获负责人明确授权「四个方向全要，你来决定内置逻辑顺序和权重」，冻结 SPEC_V5_0_MULTI_SOURCE_PRO 并上线 v5.0.0：① 新增 backend/external_intel.py（0元免Key直连 ESPN 欧亚盘/大小球/临场11人首发/近3场Opta口径s-xG + Open-Meteo 实时天气 + 本地5年库赛程休息天数 + 可选 THE_ODDS_API_KEY Pinnacle 适配），实盘 44/44 场全四维 100% 覆盖、热缓存 4.4ms；② backend/fusion.py 引入有界门控权重（外盘去水 HAD 占 16%~22%，疲劳与 s-xG 微调封顶 ±3%；总进球 μ 实行体彩 65% + 外盘大小球 25% + s-xG 10% 再乘天气系数，离线零漂移）；③ trap_radar.py 追加外盘看淡(+12)、魔鬼赛程疲劳(+10)、射门质量虚高(+10)；④ 新增 backend/parlay_builder.py 与 optimizer.py 容错 5x6/6x7 支持，首页新增一键装入「以小博大智能配单」（5串1/6串1/容错保底），自动剔除 <1.25 低性价比胆与一球卡盘；⑤ relay.py 同步外源情报快照至 Render。94 项单测、ui_ledger、31 份封存 SHA-256 及 Playwright 1366/390 全 7 视图 E2E 全部通过。"
+  },
+  "previous_handoff_20270102_1233": {
     "timestamp": "2027-01-02T12:33:00+08:00",
     "from_agent": "Antigravity (Gemini)",
     "to_agent": "Owner live check / Codex peer review",
