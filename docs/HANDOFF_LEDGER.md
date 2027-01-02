@@ -299,3 +299,19 @@ Antigravity 请独立复核三档组合的跨日提示、后台对应场次、�
   - `python -B -m research.ui_ledger` → **`ledger UI: 6 entries, balance 92.83, reimport +0, simulation empty`**。
   - Playwright Edge 无头浏览器实测实时 4 场（含 `2043707 波尔图` 详情页跳转）：**`1366×900` 与 `390×844` 全部 7 视图 0 横溢、0 `undefined/NaN`、`errors=[]`**。
 - **下一棒建议**：请 Codex 对 `v4.2.0` 的 `HHAD-only` 融合分支与新 `verdict` 状态机做交叉代码复核，并在五年历史库上离线评估 `value_edge` 中赔正边际策略的长期 ROI 校准。
+
+## [2027-01-02T12:33:00+08:00] M4.3-TTG-TEMPO-DUAL-CORE · `v4.3.0` 376场样本外实证驱动的双核推荐与节奏分流上线
+- **实证依据（负责人要求全量复测胜负 vs 总进球并批示「启动」）**：
+  - 复测全部 376 场严格赛前留档（339 场封存集 + 37 场实盘，含昨晚周五 9 场总进球双选 6/9、昨晚 2串1 3.13倍全红）：
+    1. **总进球前 2 档双选集中度单调有效**：339 场封存集中 `<44%` 命中 `45.9%`（ROI `-8.8%`）、`44%~48%` 命中 `52.3%`（`-5.9%`）、`≥48%` 命中 **`56.4%`（ROI `-4.4%`）**，显著优于胜平负单选（`-9.2%`）和让球单选（`-14.9%`）；实盘 37 场 `≥44%` 组命中 `67.9%`（`+18.4%`）。
+    2. **低赔热门（`≤1.72`）按期望总进球 `3.20` 球分流**：173 场封存低赔热门中，`<3.20 球` 热门胜率仅 `56.2%`、翻车 `43.8%`、穿盘 `28.7%`；而 `≥3.20 球` 大球局热门胜率 `67.7%`（`+11.5%`）、穿盘 `44.1%`（`+15.4%`）；实盘 16 场方向完全一致。
+- **冻结契约与核心改动**：新增 `docs/SPEC_V4_3_TTG_AND_TEMPO.md`、`research/test_v43_ttg_tempo.py`，升级至 `v4.3.0`（`daily-4.3.0`）：
+  1. `backend/trap_radar.py`、`backend/verdict.py`：引入 `exp_goals >= 3.20` 大球节奏分流，不再把通用低比分同赔偏差用于大球局反搏，高危大球局定性为 `SHOOTOUT_WATCH`（`大球对攻·看总进球`）；新增重大伤停优势豁免（对手缺 ≥3 核心主力、净伤停 ≥2.0、胜率 ≥58%、EV ≥-8%）与强基本面中赔正路通道（`1.50~1.95`、0 暗雷、Elo 领先 ≥150 且战力印证）。
+  2. `backend/decision.py`、`backend/daily.py`、`static/daily.js`、`static/styles.css`：首页 `01 本日精选推荐` 升级为双核结构（主核 A 今日最稳总进球前 2 档双选 + 一键带入单关双选；主核 B 单场明朗胜负）；首页组合区瘦身为零重叠双卡（`anchor_2x1` 明朗胜负 2串1 + `ttg_2x1` 王牌总进球双选 2串1 8元4注），撤下长期最差的让球博弈与 3% 命中高倍 3串1。
+  3. `backend/optimizer.py`、`app.py`：模拟选单实时追加「一球卡盘提醒」（选 `(-1)让胜/(+1)让负` 且让平 ≥25.5% 时提示命中率腰斩风险）与「≥4 串长串抽水连乘提醒」。
+- **实测结果**：
+  - `python -B -m unittest research.test_v43_ttg_tempo research.test_v42_verdict research.test_sunday_review research.test_form_evidence research.test_reverse_seven research.test_round2_review research.test_round1_strength research.test_night_review research.test_workbench research.test_relay` → **`Ran 86 tests in 6.503s, OK`**；
+  - `python -B -m research.ui_ledger` → **`ledger UI: 6 entries, balance 92.83, reimport +0, simulation empty`**；
+  - `study-20261225/*.json` 共 31 份封存文件拼接 SHA-256 仍为 `d58c7c6fd7e2523e244b20c4b3c60af37f1bc464f1746548eafbcfba7d1fb280`；
+  - Playwright Edge 双尺寸（`1366×900` & `390×844`）端到端实测：`v4.3.0` 双核总进球英雄区、一键单关双选、4 注 8 元 `ttg_2x1` 组合载入及全部 7 视图 `0` 横溢、`errors=[]`。
+- **下一棒建议**：请 Codex 复核 `v4.3.0` 的 `ttg_picks` 与 `evaluate_ticket` 预警分支，并在本周末 45 场完赛后按 `v4.3.0` 赛前留档做独立对账。

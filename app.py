@@ -209,7 +209,8 @@ def simulate(body):
     require(all(k in idx and idx[k]['odds']==x['odds'] and idx[k]['goal_line']==x['goal_line'] for k,x in zip(keys,legs)),"赔率、让球或可用状态变化，请刷新重选")
     legs=[idx[k] for k in keys]
     require(all(m['pool_flags'][pool]['all_up'] for m in dash['matches'] for mid,pool,_ in keys if m['match_id']==mid and any(t!='1x1' for t in pt)),'部分玩法暂不可组合')
-    ev=evaluate_ticket(legs,pt,mult,0,0)
+    by_mid={m['match_id']:m for m in dash['matches']}
+    ev=evaluate_ticket(legs,pt,mult,0,0,matches_by_id=by_mid)
     return legs,ev
 
 @app.post("/api/ticket/evaluate")

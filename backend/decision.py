@@ -2,7 +2,7 @@
 from collections import Counter
 from math import isfinite
 
-VERSION = 'daily-4.2.0'
+VERSION = 'daily-4.3.0'
 LABELS = ['主胜','平局','客胜']
 
 
@@ -59,12 +59,29 @@ def assess(r):
                 price = cand_price
                 item.update(odds=price,need=1/price)
         trap_level = r.get('trap_level')
+        trap_score = int(r.get('trap_score') or 0)
+        fav_inj_adv = float(r.get('fav_inj_adv') or 0.0)
+        rival_core = int(r.get('rival_core') or 0)
+        own_gk_out = bool(r.get('own_gk_out'))
+        elo_fav_diff = float(r.get('elo_fav_diff') or 0.0)
+        ev_top = (p[i] * price - 1.0) if price is not None else -1.0
+        inj_exempt = (
+            has_fusion and not own_gk_out and fav_inj_adv >= 2.0 and rival_core >= 3
+            and p[i] >= 0.58 and ev_top >= -0.08
+        )
         if trap_level == 'HIGH':
             item['reason'] = '触发高危暗雷，一票否决正路（已转入避雷反搏）'
-        elif trap_level == 'MEDIUM':
+        elif trap_level == 'MEDIUM' and not (trap_score <= 25 and inj_exempt):
             item['reason'] = '热门赔率偏热无优势，观望不买正路'
-        elif has_fusion and price is not None and price < 1.50 and edge <= -0.015:
+        elif has_fusion and price is not None and price < 1.50 and edge <= -0.015 and not inj_exempt:
             item['reason'] = '低赔蚊子肉抽水重且模型看衰，放弃不买'
+        elif inj_exempt and trap_level == 'MEDIUM':
+            item['mode'] = 'injury_dominance'
+        elif (has_fusion and price is not None and 1.50 <= price <= 1.95
+              and i == k and market.count(market[k]) == 1
+              and p[i] >= .51 and p[i] - p[j] >= .14 - 1e-9
+              and elo_fav_diff >= 150.0 and item.get('check_source') == 'strength_5y' and item.get('corroborated')):
+            item['mode'] = 'strong_fundamental'
         elif (has_fusion and price is not None and 1.58 <= price <= 2.45
               and p[i] >= .45 and p[i] - p[j] >= .10 - 1e-9 and edge >= .018
               and (item.get('corroborated') or item.get('same_dir') == i)):
@@ -76,7 +93,7 @@ def assess(r):
         elif p[i]-p[j]<.15-1e-9:
             item['reason']='前两项相差不足 15 个百分点'
         if has_fusion:
-            item['conviction'] = round(p[i] + 1.5 * max(0.0, edge), 6)
+            item['conviction'] = round(p[i] + 1.5 * max(0.0, edge) + (0.04 if inj_exempt else 0.0), 6)
     return item
 
 

@@ -35,6 +35,7 @@ def evaluate_ticket(
     multiple: int = 1,
     bankroll: float = 10000.0,
     kelly_fraction: float = 0.25,
+    matches_by_id: Dict[int, Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Exact China Sporttery mixed-pass (混合过关) calculator matching m.sporttery.cn/mjc/jsq/zqspf/:
@@ -190,6 +191,48 @@ def evaluate_ticket(
 
     ev_ratio = (expected_return - total_stake) / total_stake if total_stake > 0 else 0.0
     eff_odds = (max_return / total_stake) if total_stake > 0 else 1.0
+
+    # v4.3 human-readable anti-trap warnings (one-goal margin trap, high-trap favorite, long-parlay vig)
+    if matches_by_id:
+        warned_mids = set()
+        for sel in selections:
+            mid = int(sel["match_id"])
+            m = matches_by_id.get(mid)
+            if not m:
+                continue
+            pool = str(sel.get("pool", "")).upper()
+            code = str(sel.get("code", ""))
+            gline = int(sel.get("goal_line") or m.get("goal_line") or 0)
+            # 1. One-goal margin trap when picking (-1)让胜 or (+1)让负
+            if pool == "HHAD" and ((gline == -1 and code == "H") or (gline == 1 and code == "A")):
+                hh_opts = (m.get("analysis") or {}).get("pools", {}).get("HHAD") or []
+                had_opts = (m.get("analysis") or {}).get("pools", {}).get("HAD") or []
+                p_draw = next((float(o["model_prob"]) for o in hh_opts if o["code"] == "D"), 0.0)
+                had_code = "H" if gline == -1 else "A"
+                p_had = next((float(o["model_prob"]) for o in had_opts if o["code"] == had_code), 0.0)
+                p_hh = float(sel.get("model_prob") or 0.0)
+                if p_draw >= 0.255 and p_had - p_hh >= 0.18 and ("margin", mid) not in warned_mids:
+                    warned_mids.add(("margin", mid))
+                    warnings.append(
+                        f"一球卡盘提醒：{sel.get('match_num','')} 恰赢1球（让平）概率达 {p_draw*100:.1f}%，"
+                        f"选{sel.get('label','让球')}比直接买胜平负命中率大幅下降（{p_had*100:.0f}% → {p_hh*100:.0f}%），谨防 1:0/2:1 卡盘！"
+                    )
+            # 2. Betting straight favorite on a HIGH trap FADE_UPSET match
+            verdict = m.get("verdict") or {}
+            trap = m.get("trap") or {}
+            if (pool == "HAD" and verdict.get("stance") == "FADE_UPSET"
+                    and code == trap.get("fav_side") and ("trap", mid) not in warned_mids):
+                warned_mids.add(("trap", mid))
+                warnings.append(
+                    f"高危暗雷提醒：{sel.get('match_num','')} 触发高危避雷（{trap.get('trap_score',0)}分），不建议直接追热门正路！"
+                )
+
+    max_fold_used = max(fold_sizes)
+    if max_fold_used >= 4:
+        warnings.append(
+            f"长串风控提醒：当前含 {max_fold_used} 串过关，全中概率仅 {prob_any_win*100:.2f}%（落空风险 {(1-prob_any_win)*100:.1f}%），"
+            f"抽水连乘折损 {ev_ratio*100:.1f}%，建议严格小注娱乐（≤10元）"
+        )
 
     return {
         "valid": True,

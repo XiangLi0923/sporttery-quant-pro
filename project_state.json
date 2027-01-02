@@ -5,20 +5,20 @@
     "architect_auditor": "Antigravity (Gemini)",
     "lead_engineer": "Codex"
   },
-  "current_version": "v4.2.0",
-  "target_version": "v4.2.0",
-  "live_version": "v4.2.0",
-  "git_head_tag": "v4.2.0",
+  "current_version": "v4.3.0",
+  "target_version": "v4.3.0",
+  "live_version": "v4.3.0",
+  "git_head_tag": "v4.3.0",
   "live_endpoints": {
     "render_cloud": "https://sporttery-quant-pro.onrender.com",
     "local_server": "http://127.0.0.1:5058/"
   },
   "data_status": {
-    "archive_5y_total": 21671,
-    "archive_5y_completed_had": 20534,
+    "archive_5y_total": 21742,
+    "archive_5y_completed_had": 20605,
     "leagues_covered": 77,
-    "last_midday_sync": "2026-12-28T16:47:53+08:00",
-    "active_matches_synced": 4
+    "last_midday_sync": "2027-01-02T12:32:00+08:00",
+    "active_matches_synced": 45
   },
   "match_review_20261226_2030": {
     "status": "OFFICIAL_CONFIRMED",
@@ -174,14 +174,14 @@
     }
   ],
   "active_milestone": {
-    "id": "M4.2-UNIFIED-VERDICT",
-    "title": "v4.2.0 唯一裁决立场（消灭推荐与避雷左右互搏）、避雷针去虚胖、波尔图等单开让球深盘全兼容及账本防连点止损",
-    "spec_file": "docs/SPEC_V4_2_UNIFIED_VERDICT.md",
+    "id": "M4.3-TTG-TEMPO-DUAL-CORE",
+    "title": "v4.3.0 双核最稳推荐（王牌总进球双选主推 + 明朗胜负）、大球节奏分流（≥3.2球慎反搏受让）与模拟选单一球卡盘/长串防坑提醒",
+    "spec_file": "docs/SPEC_V4_3_TTG_AND_TEMPO.md",
     "status": "LIVE_DEPLOYED",
-    "assigned_to": "Live Pre-Kickoff Observation (Monday 002/003/004 Porto -2 & Tuesday 001)",
+    "assigned_to": "Weekend Live Observation (2027-01-02~04, 45 active fixtures)",
     "red_team_reviewer": "Antigravity (Gemini) × Codex",
     "push_approved": true,
-    "implementation_commit": "v4.2.0"
+    "implementation_commit": "v4.3.0"
   },
   "roadmap_v4_backlog": [
     {
@@ -216,6 +216,12 @@
     }
   ],
   "last_handoff": {
+    "timestamp": "2027-01-02T12:33:00+08:00",
+    "from_agent": "Antigravity (Gemini)",
+    "to_agent": "Owner live check / Codex peer review",
+    "summary": "基于 376 场全量赛前留档（339 封存 + 37 实盘）样本外实证完成 v4.3.0（SPEC_V4_3_TTG_AND_TEMPO）上线：① 首页 01 升级为双核最稳推荐（主核 A 今日最稳总进球前2档双选 + 一键单关/2串1，主核 B 明朗胜负），撤下全盘最差的让球博弈与 3% 高倍 3串1 默认卡；② 避雷针按期望总进球 3.20 球分流（实证 ≥3.20 大球局热门胜率 67.7% 穿盘 44.1%，改为 SHOOTOUT_WATCH 慎反搏受让）；③ 胜负正路新增重大伤停豁免与 Elo≥150 强基本面中赔通道；④ 模拟选单新增一球卡盘腰斩预警与 ≥4 串长串抽水提醒。86 项单测、ui_ledger、Playwright 双尺寸 7 视图及 31 份封存档指纹全部通过。"
+  },
+  "previous_handoff_20261229_0042": {
     "timestamp": "2026-12-29T00:42:00+08:00",
     "from_agent": "Antigravity (Gemini)",
     "to_agent": "Owner live check / Codex peer review",

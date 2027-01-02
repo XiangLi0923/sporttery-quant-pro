@@ -10,7 +10,7 @@ from . import fusion, history_db as hdb, enrichment
 from research.collect import ROOT,RAW,STUDY,read,TZ,now
 from research.protocol import KEYS,baseline,clean,stamp
 from .personal import require
-VERSION='v4.2.0'
+VERSION='v4.3.0'
 DB=Path(os.environ.get('SQ_DATA_DIR') or (ROOT/'data'))/'observations.sqlite3'
 LOCK=threading.RLock()
 CALENDAR=BASE_URL+'/getMatchCalculatorV1.qry'

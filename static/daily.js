@@ -80,9 +80,27 @@ function singleOption(group){
   if(!x || !(Date.parse(group.expires)>Date.now()))return;
   return ranked(state.matchesMap[x.id],"HAD").find(o=>o.code==="HDA"[x.index]);
 }
-function singleCard(group, rows=[]){
-  if(!$("day").value)return "请选择一个销售日查看单场重点。";
+function ttgPicksBlock(items){
+  if(!items || !items.length)return "";
+  const cards=items.map(it=>{
+    const opts=it.legs.map(o=>`${esc(o.label)} ${price(o.odds)}`).join(" + ");
+    return `<div class="ttg-hero-item">
+      <div><small>王牌总进球双选 · ${esc(it.match_num)} ${esc(it.league)} ${esc(it.kickoff)}${it.single_allowed?' <span class="single-badge">单关</span>':""} <span class="stance-pill stance-good">${esc(it.rhythm)}</span></small>
+        <h3>${esc(it.home_team)} vs ${esc(it.away_team)} · <span>${opts}</span></h3>
+      </div>
+      <div><b>两档合中 ${pct(it.top2_prob)} · 落空 ${missPct(it.top2_prob)}</b>
+        <div class="pick-meter" aria-hidden="true"><span style="width:${pct(it.top2_prob)}"></span></div>
+        <small>期望 ${it.exp_goals.toFixed(2)} 球 · 双选均摊抽水回报 ${netReturn(it.avg_ev)}</small></div>
+      <div class="pick-actions"><button class="btn btn-pitch btn-sm" data-ttg-pick="${it.match_id}">${it.single_allowed?"带入单关双选 →":"带入选单 →"}</button>
+        <button class="daily-link" data-focus="${it.match_id}">后台依据 ↗</button></div>
+    </div>`;
+  }).join("");
+  return `<div class="ttg-hero-wrap"><div class="ttg-hero-head"><strong>🎯 今日最稳总进球双选</strong><small>历史复测最抗抽水赛道 · 优先单关双选或 2串1</small></div>${cards}</div>`;
+}
+function singleCard(group, rows=[], ttgItems=[]){
+  if(!$("day").value)return "请选择一个销售日查看今日精选。";
   const x=group?.pick;
+  let straightHtml="";
   if(!x){
     const fadeCnt=rows.filter(m=>m.verdict?.stance==="FADE_UPSET").length;
     const hotCnt=rows.filter(m=>m.verdict?.stance==="SKIP_OVERHEATED").length;
@@ -91,28 +109,32 @@ function singleCard(group, rows=[]){
     if(fadeCnt)parts.push(`${fadeCnt} 场触发高危已一票否决正路（转入下方反搏受让）`);
     if(hotCnt)parts.push(`${hotCnt} 场低赔虚高无优势建议不买`);
     if(deepCnt)parts.push(`${deepCnt} 场官方仅开让球深盘`);
-    const detail=parts.length?`：${parts.join("，")}。今日建议空仓省钱或仅参考下方受让方向。`:"（今日场次盘面胶着无正路优势，建议空仓观望，绝不硬凑蚊子肉）";
-    return `本日单场稳胆暂空${detail}`;
+    const detail=parts.length?`：${parts.join("，")}。胜负正路建议空仓，可优先看上方总进球双选。`:"（今日胜负盘面胶着无正路优势，宁缺毋滥，可优先看上方总进球双选）";
+    straightHtml=`<div class="straight-empty">本日单场稳胆暂空${detail}</div>`;
+  }else{
+    const option=singleOption(group);
+    if(!option)straightHtml=`<div class="straight-empty">已过期或赔率不全，请刷新赛程。</div>`;
+    else{
+      const m=state.matchesMap[x.id];
+      const team=[m.home_team,"",m.away_team][x.index];
+      straightHtml=`<div class="single-pick">
+        <div><small>单场明朗胜负 · ${matchInfo(m)} ${stancePill(m)}</small>
+          <h2>${esc(team)} ${outcomes[x.index]} <span>${price(option.odds)}</span></h2>
+          <b>${matchup(m)}</b>
+        </div>
+        <div><b>预计命中率 ${pct(x.p)} · 落空风险 ${missPct(x.p)}</b>
+          <div class="pick-meter" aria-hidden="true"><span style="width:${pct(x.p)}"></span></div>
+          <p>含体彩抽水预期回报 ${netReturn(x.p*option.odds-1)}</p>
+          <small>${highlight(m,x.index)}</small></div>
+        <div class="pick-actions"><button class="btn btn-pitch btn-sm" data-single="${x.id}">带入模拟选单 →</button>
+          ${evidenceLink(m)}</div>
+      </div>`;
+    }
   }
-  const option=singleOption(group);
-  if(!option)return "已过期或赔率不全，请刷新赛程。";
-  const m=state.matchesMap[x.id];
-  const team=[m.home_team,"",m.away_team][x.index];
-  return `<div class="single-pick">
-    <div><small>单场正路精选 · ${matchInfo(m)} ${stancePill(m)}</small>
-      <h2>${esc(team)} ${outcomes[x.index]} <span>${price(option.odds)}</span></h2>
-      <b>${matchup(m)}</b>
-    </div>
-    <div><b>预计命中率 ${pct(x.p)} · 落空风险 ${missPct(x.p)}</b>
-      <div class="pick-meter" aria-hidden="true"><span style="width:${pct(x.p)}"></span></div>
-      <p>含体彩抽水预期回报 ${netReturn(x.p*option.odds-1)}</p>
-      <small>${highlight(m,x.index)}</small></div>
-    <div class="pick-actions"><button class="btn btn-pitch btn-sm" data-single="${x.id}">带入模拟选单 →</button>
-      ${evidenceLink(m)}</div>
-  </div>`;
+  return ttgPicksBlock(ttgItems)+straightHtml;
 }
 
-const comboNames={anchor_2x1:"稳胆 2串1",value_2x1:"让球博弈 2串1",upside_3x1:"小注高倍 3串1 / 3串4"};
+const comboNames={anchor_2x1:"明朗胜负 · 2串1",ttg_2x1:"王牌总进球双选 · 2串1",value_2x1:"让球博弈 2串1",upside_3x1:"小注高倍 3串1 / 3串4"};
 function comboReady(c){
   return c?.legs.every(o=>{
     const m=state.matchesMap[o.match_id];
@@ -122,20 +144,23 @@ function comboReady(c){
 }
 function comboCard(c,i){
   if(!comboReady(c))return "";
+  const isTtg=c.key==="ttg_2x1";
   const legs=c.leg_summaries.map(l=>{
     const m=state.matchesMap[l.match_id];
+    const lineTxt=isTtg?`${POOL_NAMES[l.pool]} · ${esc(l.label)} (合${pct(l.prob,0)})`:`${POOL_NAMES[l.pool]} · ${esc(l.label)} ${price(l.odds)} (率${pct(l.prob,0)})`;
     return `<button class="combo-leg" data-focus="${l.match_id}" title="后台依据 ↗">
       <strong>${esc(l.match_num)} · ${matchup(m)} ↗</strong>
-      <span>${POOL_NAMES[l.pool]} · ${esc(l.label)} ${price(l.odds)} (率${pct(l.prob,0)})</span>
+      <span>${lineTxt}</span>
       <small>${m.trap?.level==="HIGH"?"⚠️ 防冷 · ":""}${highlight(m)}</small>
     </button>`;
   }).join("");
+  const badgeRight=isTtg?`4注8元 · 返¥${Number(c.min_return||0).toFixed(0)}~${Number(c.max_return||0).toFixed(0)}`:`${c.leg_summaries.length}串1 · ${c.combined_odds.toFixed(2)}倍`;
   const cover=c.cover?`<div class="cover-compare">
     <b>3串4 容错</b> · 8元4注 · 至少中一注 ${pct(c.cover.expected_prob)} · 全空 ${missPct(c.cover.expected_prob)}
     <div class="row-between"><span>含体彩抽水预期回报 ${netReturn(c.cover.expected_ev)}</span>
     <button class="btn btn-ghost btn-sm" data-load-combo="${i}" data-cover="1">模拟 3串4</button></div></div>`:"";
   return `<article class="combo-card combo-${esc(c.key)}">
-    <div class="combo-top"><h3>${comboNames[c.key]||esc(c.tag)}</h3><span class="combo-odds">${c.legs.length}串1 · ${c.combined_odds.toFixed(2)}倍</span></div>
+    <div class="combo-top"><h3>${comboNames[c.key]||esc(c.tag)}</h3><span class="combo-odds">${badgeRight}</span></div>
     <div class="combo-legs">${legs}</div>
     <div class="combo-meter-box">
       <div class="row-between small"><span class="hit-lbl">全中概率 <strong>${pct(c.hit_prob)}</strong></span>
@@ -143,7 +168,7 @@ function comboCard(c,i){
       <div class="combo-meter"><span class="meter-hit" style="width:${pct(c.hit_prob)}"></span><span class="meter-miss" style="width:${missPct(c.hit_prob)}"></span></div>
       <small>含体彩抽水预期回报 ${netReturn(c.expected_ev)}</small>
     </div>${cover}
-    <button class="btn btn-primary btn-sm" data-load-combo="${i}">带入模拟选单 · ${c.legs.length}串1 →</button>
+    <button class="btn btn-primary btn-sm" data-load-combo="${i}">带入模拟选单 · ${c.leg_summaries.length}串1 →</button>
   </article>`;
 }
 
@@ -174,18 +199,21 @@ function alternative(m){
   return best?`防 ${esc(best.label)} ${price(best.odds)}`:"暂无可核实的防冷赔率";
 }
 function trapCards(rows){
-  const risks=rows.filter(m=>["HIGH","MEDIUM"].includes(m.trap?.level))
+  const risks=rows.filter(m=>["HIGH","MEDIUM"].includes(m.trap?.level) && m.verdict?.stance!=="LEAN_STRAIGHT")
     .sort((a,b)=>b.trap.trap_score-a.trap.trap_score).slice(0,4);
   return risks.map(m=>{
     const t=m.trap;
-    const isHigh=t.level==="HIGH";
+    const isShootout=m.verdict?.stance==="SHOOTOUT_WATCH";
+    const isHigh=t.level==="HIGH" && !isShootout;
     const antiBtn=isHigh && m.verdict?.counter?`<button class="btn btn-ghost btn-sm" data-counter="${m.match_id}">反搏受让 →</button>`:"";
-    const advice=isHigh?"已从正路推荐一票否决 · 禁追低赔正路，可反搏受让":"已从正路推荐剔除 · 蚊子肉偏热无优势，建议直接不买";
+    const badge=isShootout?'<b class="stance-pill stance-deep">⚡大球对攻·慎反搏</b>':isHigh?'<b class="trap-high">高危禁买正路</b>':'<b class="trap-mid">虚高建议不买</b>';
+    const advice=isShootout?`期望 ${t.exp_goals} 球属敞口大球局，强队易直接穿盘，重点看 3/4/5 球总进球`:isHigh?"已从正路推荐一票否决 · 禁追低赔正路，可反搏受让":"已从正路推荐剔除 · 蚊子肉偏热无优势，建议直接不买";
+    const bottomHint=isShootout?`💡 大球局慎反搏受让，参考总进球 3/4/5 球`:`💡 ${alternative(m)}`;
     return `<article class="trap-card card">
-      <div>${isHigh?'<b class="trap-high">高危禁买正路</b>':'<b class="trap-mid">虚高建议不买</b>'}
+      <div>${badge}
       <strong>${esc(m.match_num)} ${matchup(m)}</strong> · 大热方 ${esc(t.team)} ${price(t.odds)}</div>
       <p>${t.reasons.map(trapReason).join(" · ")}（${advice}）</p>
-      <div class="row-between"><b>💡 ${alternative(m)}</b><div>${antiBtn} ${evidenceLink(m)}</div></div>
+      <div class="row-between"><b>${bottomHint}</b><div>${antiBtn} ${evidenceLink(m)}</div></div>
     </article>`;
   }).join("")||'<div class="sync-ok">✅ 本销售日暂无触发高危或虚高预警的低赔热门场次</div>';
 }
@@ -277,7 +305,8 @@ function renderDaily(){
   const times=[expires,Date.parse(group?.expires),...dash.matches.map(m=>Date.parse(m.review.scheduled))];
   dailyTimer=setTimeout(renderDaily,Math.min(...times.filter(t=>t>now))-now+30);
   const rows=salesRows(dash);
-  $("daily").innerHTML=rows.length && decision?singleCard(group,rows):"暂无可用场次或单场判断。";
+  const ttgItems=decision?.ttg_picks?.[$("day").value]||[];
+  $("daily").innerHTML=rows.length && decision?singleCard(group,rows,ttgItems):"暂无可用场次或单场判断。";
   const combos=(decision?.weekend_combos||[]).map(comboCard).join("");
   $("weekendCombos").innerHTML=combos?`<p class="muted small">本期组合可跨销售日 · 各场按独立结果估算，命中不代表盈利。点对阵查看依据。</p>
     <div class="combo-grid">${combos}</div>`:'<p class="muted">暂无符合条件的组合。</p>';
@@ -295,7 +324,14 @@ function loadPlan(button){
   const dash=state.dashboard;
   if(!dash || dash.meta.reason || dash.meta.status==="离线" || !(expiresAt(dash.meta)>Date.now()))return renderDaily();
   const c=dash.decision?.weekend_combos?.[button.dataset.loadCombo];
-  if(button.dataset.counter){
+  if(button.dataset.ttgPick){
+    const day=$("day").value;
+    const item=(dash.decision?.ttg_picks?.[day]||[]).find(x=>String(x.match_id)===button.dataset.ttgPick);
+    if(!item || !item.legs?.length)return renderDaily();
+    state.slip=item.legs.map(o=>({...o}));
+    state.passTypes=item.single_allowed?["1x1"]:[];
+    $("slipTitle").value="总进球双选 "+item.match_num;
+  }else if(button.dataset.counter){
     const m=state.matchesMap[button.dataset.counter];
     const o=m?.verdict?.counter;
     if(!o)return renderDaily();
@@ -333,7 +369,7 @@ for(const id of ["tab-plans","skipped"]){
   $(id).onclick=e=>{
     const button=e.target.closest("button");
     if(button?.dataset.focus)focusMatch(button.dataset.focus);
-    if(button?.matches("[data-single],[data-load-combo],[data-counter]"))loadPlan(button);
+    if(button?.matches("[data-single],[data-load-combo],[data-counter],[data-ttg-pick]"))loadPlan(button);
   };
 }
 new MutationObserver(()=>{

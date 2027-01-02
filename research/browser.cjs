@@ -33,7 +33,7 @@ assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
   const nav=async()=>{
    assert.deepEqual(await p.locator('#mainNav button:visible').evaluateAll(bs=>bs.map(b=>b.dataset.tab)),main);
    assert.equal(await p.locator('#mainNav button').count(),3);
-   assert.equal(await p.innerText('.badge-pro'),'v4.2.0');
+   assert.equal(await p.innerText('.badge-pro'),'v4.3.0');
    assert.deepEqual(await p.locator('#backofficeNav button').evaluateAll(bs=>bs.map(b=>b.dataset.tab)),sub);
   };
   await p.waitForSelector('#tab-plans.active #allPoolsBoard [data-match]');
@@ -51,7 +51,7 @@ assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
   for(const asset of ['/manifest.webmanifest','/sw.js','/static/icon-192.png']){
    const res=await p.request.get(base+asset);
    assert.equal(res.status(),200);
-   if(asset==='/sw.js')assert.match(await res.text(),/sporttery-pitch-v4\.2\.0/);
+   if(asset==='/sw.js')assert.match(await res.text(),/sporttery-pitch-v4\.3\.0/);
   }
   const combos=await p.innerText('#weekendCombos');
   for(const token of ['稳胆 2串1','让球博弈 2串1','小注高倍 3串1','全中概率','未中风险','含体彩抽水预期回报','至少中一注','全空'])assert.ok(combos.includes(token),token);

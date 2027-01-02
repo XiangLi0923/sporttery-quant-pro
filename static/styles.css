@@ -779,4 +779,13 @@ button.odd-cell:hover { background: var(--s3); border-color: rgba(148, 163, 184,
 .stance-skip { background: rgba(148, 163, 184, .13); color: var(--t2, #94a3b8); border-color: rgba(148, 163, 184, .28); }
 .stance-deep { background: rgba(245, 158, 11, .16); color: var(--gold, #fbbf24); border-color: rgba(245, 158, 11, .38); }
 .verdict-banner { padding: 8px 12px; border-radius: 8px; margin: 8px 0; font-size: 13px; line-height: 1.5; }
+.ttg-hero-wrap { display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
+.ttg-hero-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.ttg-hero-head strong { font-size: 14px; color: var(--brand, #10b981); }
+.ttg-hero-head small { color: var(--t2, #94a3b8); font-size: 12px; }
+.ttg-hero-item { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: rgba(16, 185, 129, .06); border: 1px solid rgba(16, 185, 129, .22); }
+.ttg-hero-item h3 { margin: 4px 0 0; font-size: 15px; line-height: 1.35; }
+.ttg-hero-item h3 span { color: var(--gold, #fbbf24); font-weight: 700; }
+.straight-empty { color: var(--t2, #94a3b8); font-size: 13px; line-height: 1.55; }
+@media (max-width: 760px) { .ttg-hero-item { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
